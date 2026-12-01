@@ -1,0 +1,612 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSha256(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidCustomUserId(val) {
+      return val is string && val.size() >= 5 && val.size() <= 16 && val.matches('^[A-Z0-9]{5,16}$');
+    }
+
+    function isValidUsername(val) {
+      return val is string && val.size() >= 3 && val.size() <= 20 && val.matches('^[a-zA-Z0-9]{3,20}$');
+    }
+
+    function isValidUsernameLower(val) {
+      return val is string && val.size() >= 3 && val.size() <= 20 && val.matches('^[a-z0-9]{3,20}$');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'qfxppp@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedEmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidMemberSchema(data) {
+      return data.keys().hasAll([
+          'uid', 'customUserId', 'username', 'usernameLower', 'fullName',
+          'email', 'phone', 'tier', 'bio', 'status', 'statusReason',
+          'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'customUserId', 'username', 'usernameLower', 'fullName',
+          'email', 'phone', 'tier', 'bio', 'status', 'statusReason',
+          'reviewedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidCustomUserId(data.customUserId)
+        && isValidUsername(data.username)
+        && isValidUsernameLower(data.usernameLower)
+        && data.usernameLower == data.username.lower()
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 20
+        && data.tier in ['standard', 'creator', 'vip', 'staff']
+        && data.bio is string && data.bio.size() <= 280
+        && data.status in ['pending', 'approved', 'rejected', 'banned']
+        && data.statusReason is string && data.statusReason.size() <= 240
+        && data.reviewedBy is string && data.reviewedBy.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserIdRegistrySchema(data) {
+      return data.keys().hasAll([
+          'customUserId', 'ownerUid', 'usernameLower', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'customUserId', 'ownerUid', 'usernameLower', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidCustomUserId(data.customUserId)
+        && isValidId(data.ownerUid)
+        && isValidUsernameLower(data.usernameLower)
+        && data.status in ['pending', 'approved', 'rejected', 'banned']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsernameRegistrySchema(data) {
+      return data.keys().hasAll([
+          'usernameLower', 'displayUsername', 'ownerUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'usernameLower', 'displayUsername', 'ownerUid', 'createdAt'
+        ])
+        && isValidUsernameLower(data.usernameLower)
+        && isValidUsername(data.displayUsername)
+        && data.usernameLower == data.displayUsername.lower()
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLogSchema(data) {
+      return data.keys().hasAll([
+          'targetUid', 'customUserId', 'action', 'reason', 'actorEmail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'targetUid', 'customUserId', 'action', 'reason', 'actorEmail', 'createdAt'
+        ])
+        && isValidId(data.targetUid)
+        && isValidCustomUserId(data.customUserId)
+        && data.action in ['enroll', 'approve', 'reject', 'ban', 'unban']
+        && data.reason is string && data.reason.size() <= 240
+        && data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminSchema(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidFormResponseSchema(data) {
+      return data.keys().hasAll([
+          'responseId', 'uid', 'customUserId', 'username', 'usernameLower',
+          'fullName', 'email', 'phone', 'tier', 'bio', 'inviteRef',
+          'deviceLabel', 'originHost', 'status', 'statusReason', 'reviewedBy',
+          'submittedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'responseId', 'uid', 'customUserId', 'username', 'usernameLower',
+          'fullName', 'email', 'phone', 'tier', 'bio', 'inviteRef',
+          'deviceLabel', 'originHost', 'status', 'statusReason', 'reviewedBy',
+          'submittedAt', 'updatedAt'
+        ])
+        && isValidId(data.responseId)
+        && isValidId(data.uid)
+        && isValidCustomUserId(data.customUserId)
+        && isValidUsername(data.username)
+        && isValidUsernameLower(data.usernameLower)
+        && data.usernameLower == data.username.lower()
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.phone is string && data.phone.size() <= 20
+        && data.tier in ['standard', 'creator', 'vip', 'staff']
+        && data.bio is string && data.bio.size() <= 280
+        && data.inviteRef is string && data.inviteRef.size() <= 32
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 120
+        && data.originHost is string && data.originHost.size() >= 1 && data.originHost.size() <= 120
+        && data.status in ['pending', 'approved', 'rejected', 'banned']
+        && data.statusReason is string && data.statusReason.size() <= 240
+        && data.reviewedBy is string && data.reviewedBy.size() <= 120
+        && data.submittedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminNotificationSchema(data) {
+      return data.keys().hasAll([
+          'notifId', 'responseId', 'kind', 'title', 'message',
+          'customUserId', 'username', 'fullName', 'applicantEmail',
+          'deviceLabel', 'originHost', 'isRead', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'notifId', 'responseId', 'kind', 'title', 'message',
+          'customUserId', 'username', 'fullName', 'applicantEmail',
+          'deviceLabel', 'originHost', 'isRead', 'createdAt'
+        ])
+        && isValidId(data.notifId)
+        && isValidId(data.responseId)
+        && data.kind in ['new_registration', 'account_recovery', 'system_alert']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 400
+        && isValidCustomUserId(data.customUserId)
+        && isValidUsername(data.username)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.applicantEmail is string && data.applicantEmail.size() >= 5 && data.applicantEmail.size() <= 120
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 120
+        && data.originHost is string && data.originHost.size() >= 1 && data.originHost.size() <= 120
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCloudVaultSchema(data) {
+      return data.keys().hasAll([
+          'lookupHash', 'vaultId', 'saltHex', 'verifierHex',
+          'encryptedPayload', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lookupHash', 'vaultId', 'saltHex', 'verifierHex',
+          'encryptedPayload', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidSha256(data.lookupHash)
+        && isValidId(data.vaultId)
+        && data.saltHex is string && data.saltHex.size() >= 16 && data.saltHex.size() <= 64 && data.saltHex.matches('^[a-f0-9]+$')
+        && isValidSha256(data.verifierHex)
+        && data.encryptedPayload is string && data.encryptedPayload.size() >= 16 && data.encryptedPayload.size() <= 4096
+        && data.status in ['pending', 'approved', 'rejected', 'banned']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudProfileSchema(data) {
+      return data.keys().hasAll([
+          'profileKey', 'profileId', 'displayName', 'numericId', 'badge',
+          'level', 'exp', 'expMax', 'charm', 'nextCharmTarget',
+          'gold', 'orangeCoins', 'blueCoins', 'energy',
+          'activenessDaily', 'familyActiveness', 'familyFund',
+          'momentsCount', 'giftsCount', 'starsCount', 'checkinStreak',
+          'lastCheckinDate', 'lastEnergyCheckinDate', 'avatarUrl', 'signature',
+          'equippedFrame', 'equippedBubble', 'equippedBg', 'roomLighting',
+          'roomDecorJson', 'ownedItemsJson', 'claimedTasksJson',
+          'appliedGiftIdsJson', 'recentGiftsJson', 'syncVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'profileKey', 'profileId', 'displayName', 'numericId', 'badge',
+          'level', 'exp', 'expMax', 'charm', 'nextCharmTarget',
+          'gold', 'orangeCoins', 'blueCoins', 'energy',
+          'activenessDaily', 'familyActiveness', 'familyFund',
+          'momentsCount', 'giftsCount', 'starsCount', 'checkinStreak',
+          'lastCheckinDate', 'lastEnergyCheckinDate', 'avatarUrl', 'signature',
+          'equippedFrame', 'equippedBubble', 'equippedBg', 'roomLighting',
+          'roomDecorJson', 'ownedItemsJson', 'claimedTasksJson',
+          'appliedGiftIdsJson', 'recentGiftsJson', 'syncVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidSha256(data.profileKey)
+        && isValidId(data.profileId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.numericId is string && data.numericId.size() >= 4 && data.numericId.size() <= 24
+        && data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.exp is int && data.exp >= 0 && data.exp <= 10000
+        && data.expMax is int && data.expMax >= 100 && data.expMax <= 10000
+        && data.charm is int && data.charm >= 0 && data.charm <= 99999999
+        && data.nextCharmTarget is int && data.nextCharmTarget >= 100 && data.nextCharmTarget <= 99999999
+        && data.gold is int && data.gold >= 0 && data.gold <= 99999999
+        && data.orangeCoins is int && data.orangeCoins >= 0 && data.orangeCoins <= 99999999
+        && data.blueCoins is int && data.blueCoins >= 0 && data.blueCoins <= 99999999
+        && data.energy is int && data.energy >= 0 && data.energy <= 999999
+        && data.activenessDaily is int && data.activenessDaily >= 0 && data.activenessDaily <= 100
+        && data.familyActiveness is int && data.familyActiveness >= 0 && data.familyActiveness <= 100
+        && data.familyFund is int && data.familyFund >= 0 && data.familyFund <= 99999999
+        && data.momentsCount is int && data.momentsCount >= 0 && data.momentsCount <= 999999
+        && data.giftsCount is int && data.giftsCount >= 0 && data.giftsCount <= 999999
+        && data.starsCount is int && data.starsCount >= 0 && data.starsCount <= 999999
+        && data.checkinStreak is int && data.checkinStreak >= 0 && data.checkinStreak <= 9999
+        && data.lastCheckinDate is string && data.lastCheckinDate.size() <= 20
+        && data.lastEnergyCheckinDate is string && data.lastEnergyCheckinDate.size() <= 20
+        && data.avatarUrl is string && data.avatarUrl.size() <= 200000
+        && data.signature is string && data.signature.size() <= 240
+        && data.equippedFrame is string && data.equippedFrame.size() <= 80
+        && data.equippedBubble is string && data.equippedBubble.size() <= 80
+        && data.equippedBg is string && data.equippedBg.size() <= 80
+        && data.roomLighting in ['cozy', 'daylight', 'neon']
+        && data.roomDecorJson is string && data.roomDecorJson.size() >= 2 && data.roomDecorJson.size() <= 16000
+        && data.ownedItemsJson is string && data.ownedItemsJson.size() >= 2 && data.ownedItemsJson.size() <= 16000
+        && data.claimedTasksJson is string && data.claimedTasksJson.size() >= 2 && data.claimedTasksJson.size() <= 8000
+        && data.appliedGiftIdsJson is string && data.appliedGiftIdsJson.size() >= 2 && data.appliedGiftIdsJson.size() <= 16000
+        && data.recentGiftsJson is string && data.recentGiftsJson.size() >= 2 && data.recentGiftsJson.size() <= 32000
+        && data.syncVersion is int && data.syncVersion >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudGiftMailboxSchema(data) {
+      return data.keys().hasAll([
+          'mailboxKey', 'recipientProfileId', 'entriesJson', 'entryCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'mailboxKey', 'recipientProfileId', 'entriesJson', 'entryCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidSha256(data.mailboxKey)
+        && isValidId(data.recipientProfileId)
+        && data.entriesJson is string && data.entriesJson.size() >= 2 && data.entriesJson.size() <= 65000
+        && data.entryCount is int && data.entryCount >= 0 && data.entryCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudDirectorySchema(data) {
+      return data.keys().hasAll([
+          'lookupHash', 'profileId', 'customUserId', 'username',
+          'displayName', 'numericId', 'badge', 'level', 'charm', 'avatarUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lookupHash', 'profileId', 'customUserId', 'username',
+          'displayName', 'numericId', 'badge', 'level', 'charm', 'avatarUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidSha256(data.lookupHash)
+        && isValidId(data.profileId)
+        && isValidCustomUserId(data.customUserId)
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.numericId is string && data.numericId.size() >= 4 && data.numericId.size() <= 24
+        && data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.charm is int && data.charm >= 0 && data.charm <= 99999999
+        && data.avatarUrl is string && data.avatarUrl.size() <= 200000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: members (Contains PII - Strictly Isolated) ---
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && (isOwner(memberId) || isAdmin());
+      allow list: if isBootstrapAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isVerifiedEmail()
+        && isValidId(memberId)
+        && isValidMemberSchema(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/userIdRegistry/$(incoming().customUserId))
+        && existsAfter(/databases/$(database)/documents/usernameRegistry/$(incoming().usernameLower))
+        && (
+          (
+            isOwner(memberId)
+            && incoming().uid == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().status == 'pending'
+            && incoming().statusReason == ''
+            && incoming().reviewedBy == ''
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().uid == memberId
+          )
+        );
+
+      allow update: if isVerifiedEmail()
+        && isValidId(memberId)
+        && isValidMemberSchema(incoming())
+        && incoming().uid == existing().uid
+        && incoming().customUserId == existing().customUserId
+        && incoming().username == existing().username
+        && incoming().usernameLower == existing().usernameLower
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'statusReason', 'reviewedBy', 'fullName', 'phone', 'tier', 'bio', 'updatedAt'
+            ])
+          )
+          ||
+          (
+            isOwner(memberId)
+            && existing().status == 'pending'
+            && incoming().status == existing().status
+            && incoming().statusReason == existing().statusReason
+            && incoming().reviewedBy == existing().reviewedBy
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'phone', 'tier', 'bio', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(memberId);
+    }
+
+    // --- Collection: userIdRegistry (Non-PII Global Uniqueness) ---
+    match /userIdRegistry/{customUserId} {
+      allow get: if isSignedIn() && isValidCustomUserId(customUserId);
+      allow list: if isBootstrapAdmin();
+
+      allow create: if isVerifiedEmail()
+        && isValidCustomUserId(customUserId)
+        && isValidUserIdRegistrySchema(incoming())
+        && incoming().customUserId == customUserId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/members/$(incoming().ownerUid))
+        && (
+          (incoming().ownerUid == request.auth.uid && incoming().status == 'pending')
+          || isAdmin()
+        );
+
+      allow update: if isAdmin()
+        && isValidCustomUserId(customUserId)
+        && isValidUserIdRegistrySchema(incoming())
+        && incoming().customUserId == existing().customUserId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().usernameLower == existing().usernameLower
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidCustomUserId(customUserId);
+    }
+
+    // --- Collection: usernameRegistry (Non-PII Global Uniqueness) ---
+    match /usernameRegistry/{usernameLower} {
+      allow get: if isSignedIn() && isValidUsernameLower(usernameLower);
+      allow list: if isBootstrapAdmin();
+
+      allow create: if isVerifiedEmail()
+        && isValidUsernameLower(usernameLower)
+        && isValidUsernameRegistrySchema(incoming())
+        && incoming().usernameLower == usernameLower
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/members/$(incoming().ownerUid))
+        && (incoming().ownerUid == request.auth.uid || isAdmin());
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidUsernameLower(usernameLower);
+    }
+
+    // --- Collection: auditLogs (Immutable Admin Moderation Log) ---
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isBootstrapAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLogSchema(incoming())
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // --- Collection: admins ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isBootstrapAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isBootstrapAdmin()
+        && isValidId(adminUid)
+        && isValidAdminSchema(incoming())
+        && incoming().uid == adminUid
+        && incoming().grantedAt == request.time;
+      allow delete: if isBootstrapAdmin() && isValidId(adminUid);
+    }
+
+    // --- Collection: formResponses (Google-Form-Style Permanent Intake; Admin-Only Read/Moderation) ---
+    match /formResponses/{responseId} {
+      allow get: if isValidId(responseId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(responseId)
+        && isValidFormResponseSchema(incoming())
+        && incoming().responseId == responseId
+        && incoming().status == 'pending'
+        && incoming().statusReason == ''
+        && incoming().reviewedBy == ''
+        && incoming().submittedAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(responseId)
+        && isValidFormResponseSchema(incoming())
+        && incoming().responseId == existing().responseId
+        && incoming().uid == existing().uid
+        && incoming().customUserId == existing().customUserId
+        && incoming().username == existing().username
+        && incoming().usernameLower == existing().usernameLower
+        && incoming().submittedAt == existing().submittedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'statusReason', 'reviewedBy', 'fullName', 'email', 'phone', 'tier', 'bio', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(responseId);
+    }
+
+    // --- Collection: adminNotifications (Instant Form Alert Messages; Admin-Only Read) ---
+    match /adminNotifications/{notifId} {
+      allow get: if isValidId(notifId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(notifId)
+        && isValidAdminNotificationSchema(incoming())
+        && incoming().notifId == notifId
+        && incoming().isRead == false
+        && incoming().createdAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(notifId)
+        && isValidAdminNotificationSchema(incoming())
+        && incoming().notifId == existing().notifId
+        && incoming().responseId == existing().responseId
+        && incoming().kind == existing().kind
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    // --- Collection: cloudVault (Zero-PII SHA-256 Keyed Multi-Device Login Lookup) ---
+    match /cloudVault/{lookupHash} {
+      allow get: if isValidSha256(lookupHash);
+      allow list: if false;
+
+      allow create: if isValidSha256(lookupHash)
+        && isValidCloudVaultSchema(incoming())
+        && incoming().lookupHash == lookupHash
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidSha256(lookupHash)
+        && isValidCloudVaultSchema(incoming())
+        && incoming().lookupHash == existing().lookupHash
+        && incoming().vaultId == existing().vaultId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidSha256(lookupHash);
+    }
+
+    // --- Collection: cloudProfiles (Zero-PII Capability-Hashed Cross-Deployment Player State) ---
+    match /cloudProfiles/{profileKey} {
+      allow get: if isValidSha256(profileKey);
+      allow list: if false;
+
+      allow create: if isValidSha256(profileKey)
+        && isValidCloudProfileSchema(incoming())
+        && incoming().profileKey == profileKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidSha256(profileKey)
+        && isValidCloudProfileSchema(incoming())
+        && incoming().profileKey == existing().profileKey
+        && incoming().profileId == existing().profileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().syncVersion >= existing().syncVersion;
+
+      allow delete: if isAdmin() && isValidSha256(profileKey);
+    }
+
+    // --- Collection: cloudGiftMailboxes (Cross-Deployment Gift Received & Coins Return Inbox) ---
+    match /cloudGiftMailboxes/{mailboxKey} {
+      allow get: if isValidSha256(mailboxKey);
+      allow list: if false;
+
+      allow create: if isValidSha256(mailboxKey)
+        && isValidCloudGiftMailboxSchema(incoming())
+        && incoming().mailboxKey == mailboxKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidSha256(mailboxKey)
+        && isValidCloudGiftMailboxSchema(incoming())
+        && incoming().mailboxKey == existing().mailboxKey
+        && incoming().recipientProfileId == existing().recipientProfileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().entryCount >= existing().entryCount;
+
+      allow delete: if isAdmin() && isValidSha256(mailboxKey);
+    }
+
+    // --- Collection: cloudDirectory (Zero-PII Public Player Card Lookup Across Deployments) ---
+    match /cloudDirectory/{lookupHash} {
+      allow get: if isValidSha256(lookupHash);
+      allow list: if false;
+
+      allow create: if isValidSha256(lookupHash)
+        && isValidCloudDirectorySchema(incoming())
+        && incoming().lookupHash == lookupHash
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidSha256(lookupHash)
+        && isValidCloudDirectorySchema(incoming())
+        && incoming().lookupHash == existing().lookupHash
+        && incoming().profileId == existing().profileId
+        && incoming().customUserId == existing().customUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidSha256(lookupHash);
+    }
+
+    // --- Collection: platformMeta (Non-PII Health Probe) ---
+    match /platformMeta/{docId} {
+      allow get: if docId == 'health';
+      allow list: if false;
+      allow write: if isAdmin() && docId == 'health';
+    }
+  }
+}

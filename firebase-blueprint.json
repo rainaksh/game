@@ -1,0 +1,754 @@
+{
+  "entities": {
+    "Member": {
+      "title": "Member",
+      "description": "Registered member account with a unique symbol-free User ID, unique symbol-free Username, and admin approval/ban status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID or admin-enrolled member ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customUserId": {
+          "type": "string",
+          "description": "Member-chosen unique memorable User ID (uppercase alphanumeric only, zero symbols).",
+          "minLength": 5,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{5,16}$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Member-chosen unique display username (alphanumeric only, zero symbols).",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9]{3,20}$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "description": "Lowercase normalized username used for uniqueness enforcement.",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9]{3,20}$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Member's full display name (PII).",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified member email address (PII).",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional contact phone number (PII).",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["standard", "creator", "vip", "staff"],
+          "description": "Membership tier selected during registration."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short member note or introduction.",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "banned"],
+          "description": "Admin moderation status controlling account & User ID validity."
+        },
+        "statusReason": {
+          "type": "string",
+          "description": "Admin reason for approval, rejection, ban, or unban.",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "reviewedBy": {
+          "type": "string",
+          "description": "Email of the admin who last reviewed the member.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the member registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "customUserId",
+        "username",
+        "usernameLower",
+        "fullName",
+        "email",
+        "phone",
+        "tier",
+        "bio",
+        "status",
+        "statusReason",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserIdReservation": {
+      "title": "UserIdReservation",
+      "description": "Global uniqueness reservation keyed by uppercase alphanumeric customUserId (no PII).",
+      "type": "object",
+      "properties": {
+        "customUserId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{5,16}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9]{3,20}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "banned"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customUserId",
+        "ownerUid",
+        "usernameLower",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Global uniqueness reservation keyed by lowercase alphanumeric username (no PII).",
+      "type": "object",
+      "properties": {
+        "usernameLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9]{3,20}$"
+        },
+        "displayUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9]{3,20}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["usernameLower", "displayUsername", "ownerUid", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit entry for approve, reject, ban, unban, and admin enrollment.",
+      "type": "object",
+      "properties": {
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customUserId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{5,16}$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["enroll", "approve", "reject", "ban", "unban"]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "actorEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "targetUid",
+        "customUserId",
+        "action",
+        "reason",
+        "actorEmail",
+        "createdAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit admin allowlist record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "FormResponse": {
+      "title": "FormResponse",
+      "description": "Permanent Google-Form-style registration submission stored in Cloud Firestore across all devices and deployments.",
+      "type": "object",
+      "properties": {
+        "responseId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customUserId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{5,16}$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9]{3,20}$"
+        },
+        "usernameLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9]{3,20}$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["standard", "creator", "vip", "staff"]
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 280
+        },
+        "inviteRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "deviceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "originHost": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "banned"]
+        },
+        "statusReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "responseId",
+        "uid",
+        "customUserId",
+        "username",
+        "usernameLower",
+        "fullName",
+        "email",
+        "phone",
+        "tier",
+        "bio",
+        "inviteRef",
+        "deviceLabel",
+        "originHost",
+        "status",
+        "statusReason",
+        "reviewedBy",
+        "submittedAt",
+        "updatedAt"
+      ]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Instant Google-Form-style notification message alerting the platform owner when a registration form is submitted.",
+      "type": "object",
+      "properties": {
+        "notifId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "responseId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["new_registration", "account_recovery", "system_alert"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "customUserId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{5,16}$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9]{3,20}$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "applicantEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "deviceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "originHost": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "notifId",
+        "responseId",
+        "kind",
+        "title",
+        "message",
+        "customUserId",
+        "username",
+        "fullName",
+        "applicantEmail",
+        "deviceLabel",
+        "originHost",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "CloudVaultEntry": {
+      "title": "CloudVaultEntry",
+      "description": "Zero-PII cryptographic multi-device credential vault keyed by SHA-256 identifier hash, containing only AES-GCM encrypted payload.",
+      "type": "object",
+      "properties": {
+        "lookupHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "vaultId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saltHex": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "verifierHex": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "encryptedPayload": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 4096
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected", "banned"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "lookupHash",
+        "vaultId",
+        "saltHex",
+        "verifierHex",
+        "encryptedPayload",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudProfileSnapshot": {
+      "title": "CloudProfileSnapshot",
+      "description": "Zero-PII gaming profile & dashboard state snapshot keyed by SHA-256 capability hash for cross-device and cross-deployment parity.",
+      "type": "object",
+      "properties": {
+        "profileKey": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "numericId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "badge": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "level": { "type": "integer" },
+        "exp": { "type": "integer" },
+        "expMax": { "type": "integer" },
+        "charm": { "type": "integer" },
+        "nextCharmTarget": { "type": "integer" },
+        "gold": { "type": "integer" },
+        "orangeCoins": { "type": "integer" },
+        "blueCoins": { "type": "integer" },
+        "energy": { "type": "integer" },
+        "activenessDaily": { "type": "integer" },
+        "familyActiveness": { "type": "integer" },
+        "familyFund": { "type": "integer" },
+        "momentsCount": { "type": "integer" },
+        "giftsCount": { "type": "integer" },
+        "starsCount": { "type": "integer" },
+        "checkinStreak": { "type": "integer" },
+        "lastCheckinDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "lastEnergyCheckinDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 200000 },
+        "signature": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "equippedFrame": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "equippedBubble": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "equippedBg": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "roomLighting": { "type": "string", "enum": ["cozy", "daylight", "neon"] },
+        "roomDecorJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "ownedItemsJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "claimedTasksJson": { "type": "string", "minLength": 2, "maxLength": 8000 },
+        "appliedGiftIdsJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "recentGiftsJson": { "type": "string", "minLength": 2, "maxLength": 32000 },
+        "syncVersion": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "profileKey",
+        "profileId",
+        "displayName",
+        "numericId",
+        "badge",
+        "level",
+        "exp",
+        "expMax",
+        "charm",
+        "nextCharmTarget",
+        "gold",
+        "orangeCoins",
+        "blueCoins",
+        "energy",
+        "activenessDaily",
+        "familyActiveness",
+        "familyFund",
+        "momentsCount",
+        "giftsCount",
+        "starsCount",
+        "checkinStreak",
+        "lastCheckinDate",
+        "lastEnergyCheckinDate",
+        "avatarUrl",
+        "signature",
+        "equippedFrame",
+        "equippedBubble",
+        "equippedBg",
+        "roomLighting",
+        "roomDecorJson",
+        "ownedItemsJson",
+        "claimedTasksJson",
+        "appliedGiftIdsJson",
+        "recentGiftsJson",
+        "syncVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudGiftMailbox": {
+      "title": "CloudGiftMailbox",
+      "description": "Cross-deployment gift inbox keyed by SHA-256 of recipient profileId, preserving Gift Received and Combo Coins Return ledgers.",
+      "type": "object",
+      "properties": {
+        "mailboxKey": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "recipientProfileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entriesJson": { "type": "string", "minLength": 2, "maxLength": 65000 },
+        "entryCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "mailboxKey",
+        "recipientProfileId",
+        "entriesJson",
+        "entryCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudDirectoryCard": {
+      "title": "CloudDirectoryCard",
+      "description": "Zero-PII public player lookup card keyed by SHA-256 of customUserId or usernameLower so players across different deployments can add friends and exchange gifts.",
+      "type": "object",
+      "properties": {
+        "lookupHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customUserId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9]{5,16}$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9]{3,20}$"
+        },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "numericId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "badge": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "level": { "type": "integer" },
+        "charm": { "type": "integer" },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lookupHash",
+        "profileId",
+        "customUserId",
+        "username",
+        "displayName",
+        "numericId",
+        "badge",
+        "level",
+        "charm",
+        "avatarUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Member registration records keyed by UID or admin-enrolled member ID."
+    },
+    "/userIdRegistry/{customUserId}": {
+      "schema": { "$ref": "#/entities/UserIdReservation" },
+      "description": "Atomic symbol-free User ID reservation registry."
+    },
+    "/usernameRegistry/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Atomic symbol-free Username reservation registry."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin security audit log entries."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Optional delegated admin records."
+    },
+    "/formResponses/{responseId}": {
+      "schema": { "$ref": "#/entities/FormResponse" },
+      "description": "Permanent Google-Form-style registration submissions synced across all devices and deployments."
+    },
+    "/adminNotifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Real-time Google-Form-style notification messages for platform administrators."
+    },
+    "/cloudVault/{lookupHash}": {
+      "schema": { "$ref": "#/entities/CloudVaultEntry" },
+      "description": "Zero-PII encrypted multi-device credential vault keyed by SHA-256 identifier hash."
+    },
+    "/cloudProfiles/{profileKey}": {
+      "schema": { "$ref": "#/entities/CloudProfileSnapshot" },
+      "description": "Cross-deployment player dashboard, balances, cosmetics, tasks, and gift history snapshot."
+    },
+    "/cloudGiftMailboxes/{mailboxKey}": {
+      "schema": { "$ref": "#/entities/CloudGiftMailbox" },
+      "description": "Cross-deployment recipient gift inbox keyed by SHA-256 of recipient profileId."
+    },
+    "/cloudDirectory/{lookupHash}": {
+      "schema": { "$ref": "#/entities/CloudDirectoryCard" },
+      "description": "Zero-PII public player lookup card for cross-deployment friend adding and gifting."
+    }
+  }
+}

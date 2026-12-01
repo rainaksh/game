@@ -1,0 +1,935 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-fk-blue: #2874F0;
+  --color-fk-blue-deep: #1B4FD8;
+  --color-fk-yellow: #FFE500;
+  --color-fk-orange: #FB641B;
+  --color-fk-amber: #FF9F00;
+  --color-fk-navy: #172337;
+  --color-fk-canvas: #F1F3F6;
+  --color-fk-green: #388E3C;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #F1F3F6;
+    color: #172337;
+  }
+
+  main > section {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+/* Scrollbar utilities */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============================================================================
+   FLIPKART MARKETPLACE SURFACE TOKENS & CARDS
+   ============================================================================ */
+.fk-topbar {
+  background: linear-gradient(90deg, #1E5CD6 0%, #2874F0 52%, #246CE2 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 16px -4px rgba(23, 35, 55, 0.24);
+}
+
+.fk-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 8px -2px rgba(23, 35, 55, 0.06);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.fk-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: #BFDBFE;
+  box-shadow: 0 12px 26px -10px rgba(40, 116, 240, 0.22);
+}
+
+.fk-plus-banner {
+  background: linear-gradient(115deg, #172337 0%, #1F3970 52%, #2874F0 100%);
+}
+
+.fk-home-font {
+  font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  letter-spacing: -0.005em;
+}
+.fk-home-font .font-display {
+  font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+/* ============================================================================
+   3D LIVE ANIMATED PLATFORM LOGO & WORDMARK (RAINAKSH WORLD)
+   ============================================================================ */
+@keyframes orbit-spin-smooth {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes earth-continents-spin {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes earth-equator-spin {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes earth-axis-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes wordmark-3d-breathe {
+  0%,
+  100% {
+    transform: perspective(650px) rotateX(4deg) rotateY(-3deg) translateZ(0px);
+    filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.36));
+  }
+  50% {
+    transform: perspective(650px) rotateX(-3deg) rotateY(4deg) translateZ(3px);
+    filter: drop-shadow(0 9px 18px rgba(40, 116, 240, 0.42));
+  }
+}
+
+@keyframes metallic-shine {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.logo-3d-stage {
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.logo-gyro-3d {
+  animation: earth-axis-float 4.6s ease-in-out infinite;
+  perspective: 420px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.earth-continents-track {
+  animation: earth-continents-spin 11s linear infinite;
+  will-change: transform;
+}
+
+.earth-equator-spin {
+  animation: earth-equator-spin 8.5s linear infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.orbital-ring-spin {
+  animation: orbit-spin-smooth 9.5s linear infinite;
+  will-change: transform;
+}
+
+.orbital-ring-spin-reverse {
+  animation: orbit-spin-smooth 14s linear infinite reverse;
+  will-change: transform;
+}
+
+.orbital-globe-float {
+  animation: earth-axis-float 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.logo-3d-live-stack {
+  animation: wordmark-3d-breathe 5.8s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.logo-3d-text {
+  font-family: "Orbitron", "Plus Jakarta Sans", sans-serif;
+  text-shadow:
+    0 1px 0 rgba(191, 219, 254, 0.9),
+    0 2px 0 #1E40AF,
+    0 3px 0 #172554,
+    0 4px 1px rgba(10, 20, 46, 0.45),
+    0 8px 18px rgba(15, 23, 42, 0.45);
+}
+
+.logo-3d-verse {
+  font-family: "Oxanium", "Plus Jakarta Sans", sans-serif;
+  background: linear-gradient(95deg, #FFE500 0%, #FFFBEB 28%, #FF9F00 54%, #38BDF8 78%, #FFE500 100%);
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: metallic-shine 3.6s ease infinite;
+  filter: drop-shadow(0 2px 0 rgba(18, 28, 52, 0.72)) drop-shadow(0 4px 10px rgba(255, 229, 0, 0.32));
+}
+
+/* ============================================================================
+   FLIPKART TACTILE 3D BUTTONS & ORBITAL MEDALLIONS
+   ============================================================================ */
+.btn-3d-orange {
+  background: linear-gradient(180deg, #FF7D38 0%, #FB641B 58%, #E14E08 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 4px 0 #B63B04,
+    0 8px 18px -4px rgba(251, 100, 27, 0.48),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    filter 0.14s ease;
+}
+.btn-3d-orange:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 6px 0 #B63B04,
+    0 12px 24px -5px rgba(251, 100, 27, 0.56),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+.btn-3d-orange:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #B63B04,
+    0 4px 8px -3px rgba(251, 100, 27, 0.4);
+}
+
+.btn-3d-blue {
+  background: linear-gradient(180deg, #438EFF 0%, #2874F0 58%, #1857C9 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 4px 0 #113C94,
+    0 8px 18px -4px rgba(40, 116, 240, 0.46),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    filter 0.14s ease;
+}
+.btn-3d-blue:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 6px 0 #113C94,
+    0 12px 24px -5px rgba(40, 116, 240, 0.54),
+    inset 0 1px 1px rgba(255, 255, 255, 0.52);
+}
+.btn-3d-blue:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #113C94,
+    0 4px 8px -3px rgba(40, 116, 240, 0.38);
+}
+
+.btn-3d-yellow {
+  background: linear-gradient(180deg, #FFF159 0%, #FFE500 58%, #F4B400 100%);
+  color: #172337;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 4px 0 #B77E00,
+    0 8px 18px -4px rgba(244, 180, 0, 0.44),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    filter 0.14s ease;
+}
+.btn-3d-yellow:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+  box-shadow:
+    0 6px 0 #B77E00,
+    0 12px 24px -5px rgba(244, 180, 0, 0.52),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+.btn-3d-yellow:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #B77E00,
+    0 4px 8px -3px rgba(244, 180, 0, 0.36);
+}
+
+.btn-3d-amber {
+  background: linear-gradient(180deg, #FFB52E 0%, #FF9F00 58%, #DC7F00 100%);
+  color: #172337;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 4px 0 #9E5600,
+    0 8px 18px -4px rgba(255, 159, 0, 0.44),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    filter 0.14s ease;
+}
+.btn-3d-amber:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 #9E5600,
+    0 12px 24px -5px rgba(255, 159, 0, 0.52);
+}
+.btn-3d-amber:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #9E5600,
+    0 4px 8px -3px rgba(255, 159, 0, 0.36);
+}
+
+.btn-3d-gold {
+  background: linear-gradient(180deg, #334155 0%, #172337 58%, #0B1322 100%);
+  color: #FFE500;
+  border: 1px solid rgba(255, 229, 0, 0.45);
+  box-shadow:
+    0 4px 0 #070C17,
+    0 8px 18px -4px rgba(23, 35, 55, 0.5),
+    inset 0 1px 1px rgba(255, 229, 0, 0.25);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease;
+}
+.btn-3d-gold:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 #070C17,
+    0 12px 24px -5px rgba(23, 35, 55, 0.6),
+    inset 0 1px 1px rgba(255, 229, 0, 0.38);
+}
+.btn-3d-gold:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #070C17;
+}
+
+.btn-3d-emerald {
+  background: linear-gradient(180deg, #3ECF8E 0%, #24A166 58%, #157D4C 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 4px 0 #0E5634,
+    0 8px 18px -4px rgba(16, 185, 129, 0.44),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease;
+}
+.btn-3d-emerald:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 #0E5634,
+    0 12px 24px -5px rgba(16, 185, 129, 0.52);
+}
+.btn-3d-emerald:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0E5634;
+}
+
+.btn-3d-white {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 65%, #EDF2F7 100%);
+  color: #2874F0;
+  border: 1px solid #CBD5E1;
+  box-shadow:
+    0 4px 0 #94A3B8,
+    0 8px 16px -4px rgba(15, 23, 42, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    border-color 0.14s ease;
+}
+.btn-3d-white:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #93C5FD;
+  box-shadow:
+    0 6px 0 #94A3B8,
+    0 12px 22px -5px rgba(40, 116, 240, 0.22),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+.btn-3d-white:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #94A3B8,
+    0 4px 8px -3px rgba(15, 23, 42, 0.12);
+}
+
+.btn-3d-slate {
+  background: linear-gradient(180deg, #273854 0%, #172337 60%, #0D1524 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 4px 0 #060B14,
+    0 8px 16px -4px rgba(15, 23, 42, 0.42),
+    inset 0 1px 1px rgba(255, 255, 255, 0.24);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease;
+}
+.btn-3d-slate:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 #060B14,
+    0 12px 22px -5px rgba(15, 23, 42, 0.52);
+}
+.btn-3d-slate:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #060B14;
+}
+
+/* Circular 3D Orbital Sphere Button Core */
+.orbital-sphere-3d {
+  box-shadow:
+    0 4px 0 rgba(15, 23, 42, 0.45),
+    0 8px 16px -3px rgba(23, 35, 55, 0.45),
+    inset 0 2px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.38);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease;
+}
+.group:hover .orbital-sphere-3d,
+button:hover > .orbital-sphere-3d {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow:
+    0 6px 0 rgba(15, 23, 42, 0.5),
+    0 12px 20px -4px rgba(40, 116, 240, 0.48),
+    inset 0 2px 3px rgba(255, 255, 255, 0.65);
+}
+
+/* ============================================================================
+   POPUP & INTERACTION KEYFRAMES (COMPOSITOR-ONLY: TRANSFORM + OPACITY)
+   ============================================================================ */
+@keyframes popup-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popup-spring-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popup-backdrop {
+  animation: popup-backdrop-in 0.2s ease-out both;
+}
+
+.popup-dialog-panel {
+  animation: popup-spring-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Zoom-Out-In Elastic Popup Transition for Home Promo Photo Slider */
+@keyframes popup-zoom-out-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.popup-zoom-in-out {
+  animation: popup-zoom-out-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Glass Cards Inside Unified Systems & Pre-Login Menu */
+.menu-glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(241, 243, 246, 0.94));
+  border: 1px solid #CBD5E1;
+  box-shadow:
+    0 4px 0 #CBD5E1,
+    0 10px 22px -6px rgba(15, 23, 42, 0.14);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.menu-glass-card:hover {
+  transform: translateY(-2px);
+  border-color: #2874F0;
+  box-shadow:
+    0 6px 0 #93C5FD,
+    0 16px 30px -6px rgba(40, 116, 240, 0.24);
+}
+.menu-glass-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #94A3B8;
+}
+
+/* Subtle Quest Completion Animations (TasksView) */
+@keyframes quest-row-bounce {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.018);
+  }
+  65% {
+    transform: scale(0.994);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes quest-badge-pop {
+  0% {
+    transform: scale(0.68);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes quest-float-reward {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.94);
+  }
+}
+
+@keyframes quest-spark-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.5);
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0px), var(--ty, -14px)) scale(1.15);
+  }
+}
+
+@keyframes quest-notice-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes quest-meter-glow {
+  0% {
+    filter: brightness(1);
+  }
+  45% {
+    filter: brightness(1.3);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+
+.quest-row-bounce {
+  animation: quest-row-bounce 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.quest-badge-pop {
+  animation: quest-badge-pop 0.44s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+.quest-float-reward {
+  animation: quest-float-reward 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.quest-spark-dot {
+  animation: quest-spark-burst 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.quest-notice-pop {
+  animation: quest-notice-pop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.quest-meter-glow {
+  animation: quest-meter-glow 0.75s ease-out both;
+}
+
+/* Celebratory Daily First-Login Energy Bonus Animations */
+@keyframes energy-bolt-celebrate {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-14deg);
+  }
+  52% {
+    opacity: 1;
+    transform: scale(1.18) rotate(6deg);
+  }
+  76% {
+    transform: scale(0.95) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes energy-ring-expand {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+
+@keyframes energy-confetti-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cx, 0px), var(--cy, -80px)) scale(1.05) rotate(220deg);
+  }
+}
+
+.energy-bolt-celebrate {
+  animation: energy-bolt-celebrate 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.energy-ring-expand {
+  animation: energy-ring-expand 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.energy-confetti-fly {
+  animation: energy-confetti-fly 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ============================================================================
+ * 3D DIGITAL ID CARD & PREMIUM GLOWING USERNAME SYSTEM
+ * Crisp text containment (no blur overlap), GPU-friendly shine & tilt
+ * ========================================================================== */
+.id-card-3d-shell {
+  position: relative;
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.24), transparent 46%),
+    radial-gradient(circle at 88% 82%, rgba(255, 229, 0, 0.16), transparent 48%),
+    linear-gradient(138deg, #0b1630 0%, #172337 46%, #1d4ed8 100%);
+  box-shadow:
+    0 20px 44px -16px rgba(15, 23, 42, 0.65),
+    0 6px 0 #091124,
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.id-card-3d-shell:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 24px 50px -16px rgba(30, 58, 138, 0.68),
+    0 8px 0 #091124,
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+@keyframes id-holo-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.id-card-hologram {
+  background: linear-gradient(125deg, #ffe500 0%, #38bdf8 38%, #fb641b 70%, #ffe500 100%);
+  background-size: 220% 220%;
+  animation: id-holo-sweep 5.5s ease-in-out infinite;
+  box-shadow:
+    0 6px 14px -4px rgba(56, 189, 248, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+@keyframes name-glow-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.12);
+  }
+}
+
+.name-glow-royal {
+  background-image: linear-gradient(92deg, #ffffff 0%, #bae6fd 52%, #ffe500 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.48));
+  animation: name-glow-pulse 3.4s ease-in-out infinite;
+}
+
+.name-glow-gold {
+  background-image: linear-gradient(92deg, #fffbeb 0%, #ffe500 48%, #fb923c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(255, 229, 0, 0.5));
+  animation: name-glow-pulse 3.2s ease-in-out infinite;
+}
+
+.name-glow-cyber {
+  background-image: linear-gradient(92deg, #e0f2fe 0%, #38bdf8 48%, #818cf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 7px rgba(56, 189, 248, 0.55));
+  animation: name-glow-pulse 3s ease-in-out infinite;
+}
+
+.name-glow-emerald {
+  background-image: linear-gradient(92deg, #ecfdf5 0%, #34d399 52%, #a7f3d0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(16, 185, 129, 0.52));
+  animation: name-glow-pulse 3.2s ease-in-out infinite;
+}
+
+.name-glow-sunset {
+  background-image: linear-gradient(92deg, #fff7ed 0%, #fb923c 48%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(251, 100, 27, 0.52));
+  animation: name-glow-pulse 3.2s ease-in-out infinite;
+}
+
+/* ============================================================================
+ * ORNATE GLOSSY GAME DASHBOARD BUTTON SYSTEM (Post-Login Dashboard)
+ * Signature golden-framed notched bevel cards, top specular sheen & 3D orbs
+ * ========================================================================== */
+.game-ornate-card {
+  position: relative;
+  border-radius: 14px;
+  border: 2px solid #F6D37A;
+  box-shadow:
+    0 3px 0 rgba(180, 118, 22, 0.55),
+    0 6px 14px -5px rgba(15, 23, 42, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s ease,
+    filter 0.14s ease;
+  overflow: hidden;
+}
+
+.game-ornate-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(255, 255, 255, 0.08) 44%,
+    rgba(0, 0, 0, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+.game-ornate-card::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 248, 214, 0.45);
+  pointer-events: none;
+}
+
+.game-ornate-card:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 5px 0 rgba(180, 118, 22, 0.62),
+    0 10px 18px -5px rgba(15, 23, 42, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.game-ornate-card:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 rgba(180, 118, 22, 0.55),
+    0 3px 6px -3px rgba(15, 23, 42, 0.22);
+}
+
+/* Corner golden notch studs on ornate cards */
+.game-ornate-notch {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #FFFDF6;
+  border: 1.5px solid #E5A93B;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 3D Glossy Circular Shortcut Medallions (Ranking, Tasks, Friends, More) */
+.shortcut-orb-3d {
+  position: relative;
+  border-radius: 9999px;
+  box-shadow:
+    0 4px 10px -2px rgba(15, 23, 42, 0.24),
+    0 2px 0 rgba(15, 23, 42, 0.14),
+    inset 0 3px 5px rgba(255, 255, 255, 0.65),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+}
+
+.shortcut-orb-3d::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 18%;
+  right: 18%;
+  height: 28%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.group:hover .shortcut-orb-3d,
+button:hover > .shortcut-orb-3d {
+  transform: translateY(-2px) scale(1.05);
+}
+
+/* Glowing fiery golden avatar frame in locked top header */
+@keyframes avatar-flame-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #F59E0B, 0 0 10px rgba(251, 146, 60, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 2.5px #FDE047, 0 0 14px rgba(245, 158, 11, 0.85);
+  }
+}
+
+.avatar-flame-ring {
+  background: conic-gradient(from 0deg, #F59E0B, #EF4444, #FDE047, #FB923C, #F59E0B);
+  padding: 2.5px;
+  border-radius: 9999px;
+  animation: avatar-flame-glow 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbital-ring-spin,
+  .orbital-ring-spin-reverse,
+  .orbital-globe-float,
+  .earth-continents-track,
+  .earth-equator-spin,
+  .logo-gyro-3d,
+  .logo-3d-live-stack,
+  .logo-3d-verse,
+  .popup-backdrop,
+  .popup-dialog-panel,
+  .popup-zoom-in-out,
+  .quest-row-bounce,
+  .quest-badge-pop,
+  .quest-float-reward,
+  .quest-spark-dot,
+  .quest-notice-pop,
+  .quest-meter-glow,
+  .energy-bolt-celebrate,
+  .energy-ring-expand,
+  .energy-confetti-fly,
+  .id-card-hologram,
+  .name-glow-royal,
+  .name-glow-gold,
+  .name-glow-cyber,
+  .name-glow-emerald,
+  .name-glow-sunset {
+    animation: none !important;
+  }
+}
