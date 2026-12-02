@@ -2108,440 +2108,52 @@ function getUtcDateString(offsetDays = 0): string {
   return d.toISOString().slice(0, 10);
 }
 
-function seedSocialCommunity() {
-  const now = new Date().toISOString();
-  const insertProfile = db.prepare(`
-    INSERT OR IGNORE INTO player_profiles (
-      profile_id, member_uid, name, numeric_id, gender, level, exp, exp_max,
-      charm, next_charm_target, badge, location, signature,
-      orange_coins, blue_coins, gold, activeness_daily, family_activeness,
-      family_fund, family_name, family_id, moments_count, gifts_count, stars_count,
-      online_status, equipped_frame, equipped_bubble, equipped_bg,
-      relations_json, guard_json, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const devGuards = [
-    {name: 'Kashika', points: 1250},
-    {name: 'Heart', points: 879},
-    {name: 'Suhana', points: 855},
-    {name: 'KESHAVI', points: 801},
-    {name: '-o-Krish-o-', points: 445},
-    {name: 'mika9', points: 260},
-    {name: 'Inaya', points: 200},
-    {name: 'totoro', points: 165},
-    {name: 'Thakurain', points: 152},
-    {name: 'Aysha', points: 62},
-  ];
-  const heartGuards = [
-    {name: 'Cherry', points: 12800},
-    {name: 'Sim', points: 9176},
-    {name: 'KARAN', points: 7642},
-    {name: 'rkive7', points: 7547},
-    {name: 'SARKAR', points: 4894},
-    {name: 'KING', points: 4705},
-    {name: 'Shruti', points: 3881},
-    {name: 'Prince cheema', points: 3843},
-    {name: 'Know~me', points: 3637},
-  ];
-
-  const seeds: Array<Array<string | number | null>> = [
-    [
+function purgeDemoSocialRecords() {
+  try {
+    db.exec('BEGIN');
+    const demoProfileIds = [
       'prof_guest',
-      null,
-      'QuestChallenger',
-      '20260001',
-      'Player',
-      18,
-      240,
-      500,
-      2450,
-      4000,
-      'QUESTKARTER',
-      'India',
-      'Exploring QuestKart Voice Rooms, Who is the Spy & Gift Wall!',
-      660,
-      194,
-      5500,
-      35,
-      45,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      4,
-      18,
-      24,
-      'Online',
-      'Rainbow Unicorn Frame',
-      'Chick Chat Bubble',
-      'Shining Stage Room BG',
-      JSON.stringify(['Besties', 'Bro']),
-      JSON.stringify([{name: 'Heart❤️', points: 620}, {name: '✧D e v✧', points: 410}]),
-      now,
-    ],
-    [
       'prof_superadmin',
-      null,
-      'Super Admin · Rainaksh',
-      '10000001',
-      'Admin',
-      99,
-      900,
-      1000,
-      98500,
-      100000,
-      'SUPER ADMIN',
-      'India HQ',
-      'Founder & Master Administrator of RAINAKSH WORLD.',
-      25000,
-      12000,
-      150000,
-      100,
-      100,
-      500000,
-      'RAINAKSH OFFICIAL',
-      '10001',
-      64,
-      320,
-      480,
-      'Online',
-      'Rose Scepter Frame',
-      'Neon Diamonds Bubble',
-      'Emperor Castle Room BG',
-      JSON.stringify(['Founder', 'Partner', 'Mentor']),
-      JSON.stringify([{name: 'Heart❤️', points: 14500}, {name: '✧D e v✧', points: 9200}]),
-      now,
-    ],
-    [
       'prof_dev',
-      null,
-      '✧D e v✧',
-      '248603849',
-      'Male',
-      30,
-      490,
-      700,
-      8357,
-      12000,
-      'REVENGE',
-      'India',
-      'Single Life is Freedoms Choice | Searching for my gaming task & gift exchange ACC partner...',
-      1420,
-      280,
-      14800,
-      80,
-      90,
-      84500,
-      "R'Y'R ReVeNG...",
-      '10844',
-      95,
-      74,
-      89,
-      'In Voice Room',
-      'ASHU OP Custom Frame',
-      'Neon Diamonds Bubble',
-      'Emperor Castle Room BG',
-      JSON.stringify(['Bro and sis', 'Besties', 'Bro', 'Confidant', 'Apprentice', 'Sibling']),
-      JSON.stringify(devGuards),
-      now,
-    ],
-    [
       'prof_heart',
-      null,
-      'Heart❤️',
-      '48429662',
-      'Female',
-      81,
-      217,
-      860,
-      15667,
-      30000,
-      'MAD MAX',
-      'India',
-      'This person says nothing!',
-      2850,
-      420,
-      26400,
-      100,
-      100,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      15,
-      95,
-      109,
-      'In Voice Room',
-      'Rose Scepter Frame',
-      'Fire Dragon Bubble',
-      'Mystic Clocks Room BG',
-      JSON.stringify(['BFF Lv.3', 'Besties', 'Soulmate']),
-      JSON.stringify(heartGuards),
-      now,
-    ],
-    [
       'prof_yukti',
-      null,
-      'YUKTI..',
-      '39104421',
-      'Female',
-      42,
-      310,
-      600,
-      6210,
-      12000,
-      'STARLIGHT',
-      'India',
-      'Mic Grab & Space Werewolf squad daily at 9 PM!',
-      910,
-      150,
-      4200,
-      60,
-      75,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      28,
-      48,
-      54,
-      'In Voice Room',
-      'Foxie Frame',
-      'Rainbow of Dreams Bubble',
-      'Summer Breeze Room BG',
-      JSON.stringify(['Besties', 'Confidant']),
-      JSON.stringify([{name: 'Shreya', points: 920}, {name: 'Jenni', points: 540}]),
-      now,
-    ],
-    [
       'prof_ami',
-      null,
-      'ámi',
-      '55019283',
-      'Female',
-      37,
-      180,
-      550,
-      4880,
-      12000,
-      'DREAMER',
-      'India',
-      'Paint to Hide & Guess My Drawing artist.',
-      740,
-      120,
-      3100,
-      50,
-      65,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      19,
-      36,
-      41,
-      'In Voice Room',
-      'Iced Bubble Tea Frame',
-      'Star Witch Bubble',
-      'Shining Stage Room BG',
-      JSON.stringify(['Besties', 'Sibling']),
-      JSON.stringify([{name: 'wype', points: 710}]),
-      now,
-    ],
-    [
       'prof_jenni',
-      null,
-      'Jenni',
-      '61904822',
-      'Female',
-      49,
-      420,
-      650,
-      9120,
-      12000,
-      'VIP STAR',
-      'India',
-      'Oh My Card champion & Gift Wall collector.',
-      1180,
-      190,
-      6900,
-      70,
-      80,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      41,
-      62,
-      77,
-      'In Voice Room',
-      'Rainbow Unicorn Frame',
-      'Chick Chat Bubble',
-      'Summer Breeze Room BG',
-      JSON.stringify(['Besties', 'Bro and sis']),
-      JSON.stringify([{name: 'YUKTI..', points: 640}]),
-      now,
-    ],
-    [
       'prof_wype',
-      null,
-      'wype',
-      '77320194',
-      'Male',
-      33,
-      200,
-      520,
-      3900,
-      4000,
-      'SHADOW',
-      'India',
-      'Ludo & Jackaroo 2v2 partner wanted!',
-      680,
-      110,
-      2800,
-      40,
-      55,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      12,
-      29,
-      31,
-      'In Voice Room',
-      'ASHU OP Custom Frame',
-      'Neon Diamonds Bubble',
-      'Mystic Clocks Room BG',
-      JSON.stringify(['Bro', 'Confidant']),
-      JSON.stringify([{name: 'ámi', points: 490}]),
-      now,
-    ],
-    [
       'prof_shreya',
-      null,
-      'Shreya',
-      '84209115',
-      'Female',
-      54,
-      510,
-      720,
-      11450,
-      12000,
-      'MOONLIGHT',
-      'India',
-      'Voice Room host every evening · Gift exchange open!',
-      1650,
-      210,
-      9800,
-      90,
-      85,
-      69300,
-      'SHADOW-UNIT',
-      '12302',
-      52,
-      81,
-      96,
-      'In Voice Room',
-      'Rose Scepter Frame',
-      'Fire Dragon Bubble',
-      'Emperor Castle Room BG',
-      JSON.stringify(['Besties', 'Apprentice']),
-      JSON.stringify([{name: 'Heart❤️', points: 1120}]),
-      now,
-    ],
-  ];
+    ];
+    const placeholders = demoProfileIds.map(() => '?').join(',');
+    db.prepare(
+      `DELETE FROM player_profiles WHERE member_uid IS NULL AND (profile_id IN (${placeholders}) OR profile_id LIKE 'prof_demo_%')`
+    ).run(...demoProfileIds);
 
-  for (const row of seeds) {
-    insertProfile.run(...row);
-  }
-
-  const momentCount = (
-    db.prepare('SELECT COUNT(*) as c FROM moments').get() as {c: number}
-  ).c;
-  if (momentCount === 0) {
-    const insertMoment = db.prepare(
-      'INSERT INTO moments (id, author_profile_id, author_name, tag, content, likes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
-    insertMoment.run(
-      'mom_1',
-      'prof_dev',
-      '✧D e v✧',
-      'PK Friendship Forever',
-      'Need 3,643 more Charm to hit 12k Emerald Star tier! Hosting Mic Grab & Gift Exchange tonight with the squad.',
-      48,
-      now
-    );
-    insertMoment.run(
-      'mom_2',
-      'prof_dev',
-      '✧D e v✧',
-      'Study / GK Notes',
-      'Quick GK Tip for Who is the Spy & Quiz rooms: Always listen to adjective pauses in round one before casting a vote.',
-      34,
-      now
-    );
-    insertMoment.run(
-      'mom_3',
-      'prof_heart',
-      'Heart❤️',
-      'SHADOW-UNIT Family',
-      'Family Activeness hit 100,000! Shoutout to Leader OK, Deputy Honey, and Admins spamzz- & Maxx !!',
-      92,
-      now
-    );
-    insertMoment.run(
-      'mom_4',
-      'prof_shreya',
-      'Shreya',
-      'Voice Room Live',
-      'Evening Voice Room open now! Free Bingo power-ups after two Space Werewolf rounds.',
-      27,
-      now
-    );
-  }
-
-  const chatCount = (
-    db.prepare('SELECT COUNT(*) as c FROM chat_messages').get() as {c: number}
-  ).c;
-  if (chatCount === 0) {
-    const insertChat = db.prepare(
-      'INSERT INTO chat_messages (id, thread_profile_id, sender_name, body, is_gift_note, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    );
-    insertChat.run(
-      'chat_1',
-      'prof_dev',
-      '✧D e v✧',
-      'Hey! Looking for a gaming task & gift exchange partner. Down for Who is the Spy or Mic Grab?',
-      0,
-      now
-    );
-    insertChat.run(
-      'chat_2',
-      'prof_heart',
-      'Heart❤️',
-      'Welcome to SHADOW-UNIT (ID: 12302). Check Family Tasks to collect your daily Blue Coins!',
-      0,
-      now
-    );
-    insertChat.run(
-      'chat_3',
-      'prof_yukti',
-      'YUKTI..',
-      'Voice Room Mic seat 3 is open if you want to join our Paint to Hide squad.',
-      0,
-      now
-    );
-  }
-
-  const giftLogCount = (
-    db.prepare('SELECT COUNT(*) as c FROM gift_logs').get() as {c: number}
-  ).c;
-  if (giftLogCount === 0) {
-    const insertGift = db.prepare(
-      'INSERT INTO gift_logs (id, sender_profile_id, sender_name, recipient_profile_id, gift_key, gift_name, quantity, total_gold, charm_gained, stars_gained, bonus_gold, is_private, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    );
-    insertGift.run('glog_1', 'prof_heart', 'Heart❤️', 'prof_dev', 'fireworks', 'Fireworks', 1, 500, 100, 1, 1500, 0, now);
-    insertGift.run('glog_2', 'prof_shreya', 'Shreya', 'prof_dev', 'golden_rose', 'Golden Rose', 10, 1000, 200, 2, 0, 0, now);
-    insertGift.run('glog_3', 'prof_yukti', 'YUKTI..', 'prof_dev', 'motorcycle', 'Motorcycle', 1, 1500, 300, 1, 3000, 0, now);
-    insertGift.run('glog_4', 'prof_dev', '✧D e v✧', 'prof_heart', 'sacred_crown', 'Sacred Crown', 1, 2500, 500, 1, 5000, 0, now);
+    // Clean only fixed seeded demo feed records; preserve all real player records
+    db.prepare("DELETE FROM moments WHERE id IN ('mom_1','mom_2','mom_3','mom_4')").run();
+    db.prepare("DELETE FROM chat_messages WHERE id IN ('chat_1','chat_2','chat_3')").run();
+    db.prepare("DELETE FROM gift_logs WHERE id IN ('glog_1','glog_2','glog_3','glog_4')").run();
+    db.prepare(
+      `DELETE FROM owned_items WHERE owner_profile_id IN (${placeholders}) OR owner_profile_id LIKE 'prof_demo_%'`
+    ).run(...demoProfileIds);
+    db.prepare(
+      `DELETE FROM claimed_tasks WHERE owner_profile_id IN (${placeholders}) OR owner_profile_id LIKE 'prof_demo_%'`
+    ).run(...demoProfileIds);
+    db.prepare(
+      `DELETE FROM typing_lesson_progress WHERE owner_profile_id IN (${placeholders}) OR owner_profile_id LIKE 'prof_demo_%'`
+    ).run(...demoProfileIds);
+    db.prepare(
+      `DELETE FROM typing_profile_stats WHERE owner_profile_id IN (${placeholders}) OR owner_profile_id LIKE 'prof_demo_%'`
+    ).run(...demoProfileIds);
+    db.exec('COMMIT');
+  } catch {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore rollback failure
+    }
   }
 }
 
-seedSocialCommunity();
+purgeDemoSocialRecords();
 
 function ensurePlayerProfileForMember(member: MemberRow): SocialProfileRow {
   const existing = db
@@ -2562,14 +2174,14 @@ function ensurePlayerProfileForMember(member: MemberRow): SocialProfileRow {
       family_fund, family_name, family_id, moments_count, gifts_count, stars_count,
       online_status, equipped_frame, equipped_bubble, equipped_bg,
       relations_json, guard_json, updated_at
-    ) VALUES (?, ?, ?, ?, 'Player', 12, 120, 400, 1250, 4000, ?, 'India', ?, 660, 194, 5500, 20, 30, 69300, 'SHADOW-UNIT', '12302', 0, 0, 0, 'Online', 'Rainbow Unicorn Frame', 'Chick Chat Bubble', 'Shining Stage Room BG', '["Besties"]', '[{"name":"Heart❤️","points":350}]', ?)
+    ) VALUES (?, ?, ?, ?, 'Player', 1, 0, 400, 0, 4000, ?, 'India', ?, 660, 194, 5500, 0, 0, 0, 'RAINAKSH SQUAD', '10000', 0, 0, 0, 'Online', 'Rainbow Unicorn Frame', 'Chick Chat Bubble', 'Shining Stage Room BG', '[]', '[]', ?)
   `).run(
     profileId,
     member.uid,
     member.full_name || member.username,
     numericId,
     member.tier.toUpperCase(),
-    member.bio || `${member.custom_user_id} · Ready for RAINAKSH WORLD games & gifts!`,
+    member.bio || `${member.custom_user_id} · Real player on RAINAKSH WORLD`,
     initialEpoch
   );
   return db
@@ -2910,7 +2522,7 @@ function mergeCloudGiftLogs(
   return newlyCredited;
 }
 
-function resolveActiveSocialProfile(req: Request): SocialProfileRow {
+function resolveActiveSocialProfile(req: Request): SocialProfileRow | null {
   const header = req.headers.authorization || '';
   if (header.startsWith('Bearer ')) {
     const payload = verifyToken(header.slice(7).trim());
@@ -2929,21 +2541,17 @@ function resolveActiveSocialProfile(req: Request): SocialProfileRow {
     }
   }
 
-  return db
-    .prepare("SELECT * FROM player_profiles WHERE profile_id = 'prof_guest' LIMIT 1")
-    .get() as unknown as SocialProfileRow;
+  return null;
 }
 
-const PUBLIC_SHOWCASE_PROFILE_IDS = new Set([
-  'prof_dev',
-  'prof_heart',
-  'prof_yukti',
-  'prof_ami',
-  'prof_jenni',
-  'prof_wype',
-  'prof_shreya',
-  'prof_guest',
-]);
+function requireSocialProfile(req: Request, res: Response): SocialProfileRow | null {
+  const active = resolveActiveSocialProfile(req);
+  if (!active) {
+    res.status(401).json({error: 'Sign in with a real registered account to continue.'});
+    return null;
+  }
+  return active;
+}
 
 const VALID_NAME_GLOW_STYLES = new Set(['royal', 'gold', 'cyber', 'emerald', 'sunset']);
 
@@ -3060,7 +2668,6 @@ function grantExp(profile: SocialProfileRow, addExp: number) {
 }
 
 function buildSocialStatePayload(active: SocialProfileRow) {
-  const isGuestSession = active.profile_id === 'prof_guest';
   const connectedProfileIds: string[] = [];
   if (active.member_uid) {
     const connRows = db
@@ -3071,43 +2678,33 @@ function buildSocialStatePayload(active: SocialProfileRow) {
     }
   }
 
-  const topProfiles = (
-    isGuestSession
-      ? db
-          .prepare(
-            "SELECT * FROM player_profiles WHERE member_uid IS NULL OR profile_id = 'prof_guest' ORDER BY charm DESC LIMIT 40"
-          )
-          .all()
-      : db
-          .prepare(
-            "SELECT * FROM player_profiles WHERE profile_id != 'prof_guest' OR profile_id = ? ORDER BY charm DESC LIMIT 120"
-          )
-          .all(active.profile_id)
-  ) as unknown as SocialProfileRow[];
+  // Strictly real registered players only (zero demo profiles)
+  const topProfiles = db
+    .prepare(
+      'SELECT * FROM player_profiles WHERE member_uid IS NOT NULL ORDER BY charm DESC LIMIT 120'
+    )
+    .all() as unknown as SocialProfileRow[];
 
   const profileMap = new Map<string, SocialProfileRow>();
   for (const row of topProfiles) {
-    if (isGuestSession && row.member_uid !== null) continue;
     profileMap.set(row.profile_id, row);
   }
   if (!profileMap.has(active.profile_id)) {
     profileMap.set(active.profile_id, active);
   }
-  if (!isGuestSession) {
-    for (const pid of connectedProfileIds) {
-      if (!profileMap.has(pid)) {
-        const friendRow = db
-          .prepare('SELECT * FROM player_profiles WHERE profile_id = ? LIMIT 1')
-          .get(pid) as unknown as SocialProfileRow | undefined;
-        if (friendRow) {
-          profileMap.set(friendRow.profile_id, friendRow);
-        }
+  for (const pid of connectedProfileIds) {
+    if (!profileMap.has(pid)) {
+      const friendRow = db
+        .prepare('SELECT * FROM player_profiles WHERE profile_id = ? AND member_uid IS NOT NULL LIMIT 1')
+        .get(pid) as unknown as SocialProfileRow | undefined;
+      if (friendRow) {
+        profileMap.set(friendRow.profile_id, friendRow);
       }
     }
   }
   const allProfiles = Array.from(profileMap.values()).sort((a, b) => b.charm - a.charm);
 
-  const rawMoments = db
+  const moments = db
     .prepare('SELECT * FROM moments ORDER BY created_at DESC LIMIT 60')
     .all() as unknown as Array<{
       id: string;
@@ -3118,9 +2715,6 @@ function buildSocialStatePayload(active: SocialProfileRow) {
       likes: number;
       created_at: string;
     }>;
-  const moments = isGuestSession
-    ? rawMoments.filter((m) => PUBLIC_SHOWCASE_PROFILE_IDS.has(m.author_profile_id))
-    : rawMoments;
 
   type GiftRowType = {
     id: string;
@@ -3157,13 +2751,6 @@ function buildSocialStatePayload(active: SocialProfileRow) {
   const giftLogMap = new Map<string, GiftRowType>();
   for (const row of ownGiftLogs) giftLogMap.set(row.id, row);
   for (const row of publicGiftLogs) {
-    if (
-      isGuestSession &&
-      !PUBLIC_SHOWCASE_PROFILE_IDS.has(row.sender_profile_id) &&
-      !PUBLIC_SHOWCASE_PROFILE_IDS.has(row.recipient_profile_id)
-    ) {
-      continue;
-    }
     if (!giftLogMap.has(row.id)) giftLogMap.set(row.id, row);
   }
   const giftLogs = Array.from(giftLogMap.values())
@@ -3185,11 +2772,7 @@ function buildSocialStatePayload(active: SocialProfileRow) {
     .prepare('SELECT task_key, claimed_at FROM claimed_tasks WHERE owner_profile_id = ?')
     .all(active.profile_id) as unknown as Array<{task_key: string; claimed_at: string}>;
 
-  const allowedThreadSet = new Set<string>([
-    active.profile_id,
-    ...PUBLIC_SHOWCASE_PROFILE_IDS,
-    ...connectedProfileIds,
-  ]);
+  const realProfileIds = new Set(allProfiles.map((p) => p.profile_id));
   const rawChats = db
     .prepare('SELECT * FROM chat_messages ORDER BY created_at DESC LIMIT 180')
     .all() as unknown as Array<{
@@ -3203,8 +2786,9 @@ function buildSocialStatePayload(active: SocialProfileRow) {
   const chats = rawChats
     .filter(
       (c) =>
-        allowedThreadSet.has(c.thread_profile_id) ||
-        (!isGuestSession && c.sender_name === active.name)
+        c.thread_profile_id === active.profile_id ||
+        connectedProfileIds.includes(c.thread_profile_id) ||
+        (realProfileIds.has(c.thread_profile_id) && c.sender_name === active.name)
     )
     .reverse()
     .slice(-100);
@@ -3362,7 +2946,8 @@ function buildSocialStatePayload(active: SocialProfileRow) {
 }
 
 app.get('/api/social/state', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   res.json(buildSocialStatePayload(active));
 });
 
@@ -3544,7 +3129,7 @@ app.post('/api/social/friends/add', requireAuth('member'), (req: AuthedRequest, 
           family_fund, family_name, family_id, moments_count, gifts_count, stars_count,
           online_status, equipped_frame, equipped_bubble, equipped_bg,
           relations_json, guard_json, avatar_url, updated_at
-        ) VALUES (?, ?, ?, ?, 'Player', ?, 120, 400, ?, 4000, ?, 'India', 'Cross-deployment RAINAKSH WORLD player!', 660, 194, 5500, 20, 30, 69300, 'SHADOW-UNIT', '12302', 0, 0, 0, 'Online', 'Rainbow Unicorn Frame', 'Chick Chat Bubble', 'Shining Stage Room BG', '["Besties"]', '[]', ?, ?)`
+        ) VALUES (?, ?, ?, ?, 'Player', ?, 120, 400, ?, 4000, ?, 'India', 'Cross-deployment RAINAKSH WORLD player!', 660, 194, 5500, 20, 30, 0, 'RAINAKSH SQUAD', '10000', 0, 0, 0, 'Online', 'Rainbow Unicorn Frame', 'Chick Chat Bubble', 'Shining Stage Room BG', '[]', '[]', ?, ?)`
       ).run(
         dirProfileId,
         targetUid,
@@ -3622,7 +3207,7 @@ app.post('/api/social/friends/add', requireAuth('member'), (req: AuthedRequest, 
     return;
   }
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.status(201).json({
     message: `Added ${target.full_name} (${target.custom_user_id} · ${target.username}) to your Squad!`,
     addedMember: {
@@ -3632,12 +3217,13 @@ app.post('/api/social/friends/add', requireAuth('member'), (req: AuthedRequest, 
       username: target.username,
       fullName: target.full_name,
     },
-    state: buildSocialStatePayload(refreshed || active),
+    state: buildSocialStatePayload(refreshed),
   });
 });
 
 app.post('/api/social/gift', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const recipientId = sanitizeText(body.recipientId, 80);
   const giftKey = sanitizeText(body.giftKey, 60);
@@ -3843,7 +3429,7 @@ app.post('/api/social/gift', (req: Request, res: Response) => {
     return;
   }
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     summary: {
       giftName: gift.name,
@@ -3863,7 +3449,8 @@ app.post('/api/social/gift', (req: Request, res: Response) => {
 });
 
 app.post('/api/social/shop/buy', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const itemKey = sanitizeText(body.itemKey, 80);
   const item = SHOP_ITEMS.find((i) => i.key === itemKey);
@@ -3878,7 +3465,7 @@ app.post('/api/social/shop/buy', (req: Request, res: Response) => {
     db.prepare(
       'UPDATE player_profiles SET gold = gold + ?, activeness_daily = MIN(100, activeness_daily + 10), updated_at = ? WHERE profile_id = ?'
     ).run(item.goldBonus, now, active.profile_id);
-    const refreshed = resolveActiveSocialProfile(req);
+    const refreshed = resolveActiveSocialProfile(req) || active;
     res.json({
       message: `Added ${item.goldBonus.toLocaleString()} Gold to your preview wallet.`,
       state: buildSocialStatePayload(refreshed),
@@ -3897,7 +3484,7 @@ app.post('/api/social/shop/buy', (req: Request, res: Response) => {
       item.name,
       now
     );
-    const refreshed = resolveActiveSocialProfile(req);
+    const refreshed = resolveActiveSocialProfile(req) || active;
     res.json({
       message: `Claimed event item "${item.name}" into your wardrobe.`,
       state: buildSocialStatePayload(refreshed),
@@ -3993,7 +3580,7 @@ app.post('/api/social/shop/buy', (req: Request, res: Response) => {
     return;
   }
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     message:
       item.key === 'normal_chest'
@@ -4006,7 +3593,8 @@ app.post('/api/social/shop/buy', (req: Request, res: Response) => {
 });
 
 app.post('/api/social/shop/equip', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const itemKey = sanitizeText(body.itemKey, 80);
   const item = SHOP_ITEMS.find((i) => i.key === itemKey);
@@ -4036,12 +3624,13 @@ app.post('/api/social/shop/equip', (req: Request, res: Response) => {
     );
   }
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({state: buildSocialStatePayload(refreshed)});
 });
 
 app.post('/api/social/moments', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const content = sanitizeText(body.content, 280);
   const tag = sanitizeText(body.tag, 40) || 'Squad Update';
@@ -4060,21 +3649,23 @@ app.post('/api/social/moments', (req: Request, res: Response) => {
     active.profile_id
   );
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({state: buildSocialStatePayload(refreshed)});
 });
 
 app.post('/api/social/moments/like', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const id = sanitizeText(body.id, 80);
   db.prepare('UPDATE moments SET likes = likes + 1 WHERE id = ?').run(id);
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({state: buildSocialStatePayload(refreshed)});
 });
 
 app.post('/api/social/tasks/claim', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const taskKey = sanitizeText(body.taskKey, 80);
   const task = TASK_CATALOG.find((t) => t.key === taskKey);
@@ -4162,7 +3753,7 @@ app.post('/api/social/tasks/claim', (req: Request, res: Response) => {
     return;
   }
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   const label = task
     ? `"${task.title}" (${task.rewardText})`
     : `${chest!.group} ${chest!.milestone} Pts Activity Chest (${chest!.rewardText})`;
@@ -4173,7 +3764,8 @@ app.post('/api/social/tasks/claim', (req: Request, res: Response) => {
 });
 
 app.post('/api/social/game/complete', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const gameId = sanitizeText(body.gameId, 60);
   const dbGame = db
@@ -4215,15 +3807,61 @@ app.post('/api/social/game/complete', (req: Request, res: Response) => {
      WHERE profile_id = ?`
   ).run(resolved.coinReward, nextExp.level, nextExp.exp, nextExp.expMax, now, active.profile_id);
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     message: `${resolved.title} complete! Earned +${resolved.coinReward} Orange Coins & +${resolved.expReward} EXP.`,
     state: buildSocialStatePayload(refreshed),
   });
 });
 
+app.post('/api/social/game/wager', (req: Request, res: Response) => {
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
+  const body = (req.body || {}) as Record<string, unknown>;
+  const delta = Math.max(-50000, Math.min(200000, Math.round(Number(body.deltaCoins) || 0)));
+  const expGain = Math.max(0, Math.min(500, Math.round(Number(body.expGain) || 0)));
+  const charmGain = Math.max(0, Math.min(2000, Math.round(Number(body.charmGain) || 0)));
+  const reason = sanitizeText(body.reason, 120) || 'Multiplayer Ludo Match';
+
+  if (delta < 0 && active.orange_coins < Math.abs(delta)) {
+    res.status(400).json({error: `Not enough Orange Coins (${active.orange_coins} available).`});
+    return;
+  }
+
+  const now = new Date().toISOString();
+  const nextCoins = Math.max(0, active.orange_coins + delta);
+  const nextExp = grantExp(active, expGain);
+
+  db.prepare(
+    `UPDATE player_profiles
+     SET orange_coins = ?, charm = charm + ?,
+         activeness_daily = MIN(100, activeness_daily + ?),
+         level = ?, exp = ?, exp_max = ?, updated_at = ?
+     WHERE profile_id = ?`
+  ).run(
+    nextCoins,
+    charmGain,
+    delta > 0 ? 15 : 5,
+    nextExp.level,
+    nextExp.exp,
+    nextExp.expMax,
+    now,
+    active.profile_id
+  );
+
+  const refreshed = resolveActiveSocialProfile(req) || active;
+  res.json({
+    message:
+      delta >= 0
+        ? `${reason}: +${delta.toLocaleString()} Orange Coins!`
+        : `${reason}: ${Math.abs(delta).toLocaleString()} Orange Coins staked.`,
+    state: buildSocialStatePayload(refreshed),
+  });
+});
+
 app.post('/api/social/profile/customize', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const rawGlow = sanitizeText(body.nameGlowStyle, 24).toLowerCase();
   const nextGlow = VALID_NAME_GLOW_STYLES.has(rawGlow)
@@ -4292,7 +3930,7 @@ app.post('/api/social/profile/customize', (req: Request, res: Response) => {
     active.profile_id
   );
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     message: 'Profile & avatar settings saved cleanly.',
     state: buildSocialStatePayload(refreshed),
@@ -4300,7 +3938,8 @@ app.post('/api/social/profile/customize', (req: Request, res: Response) => {
 });
 
 app.post('/api/social/chat', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const threadProfileId = sanitizeText(body.threadProfileId, 80);
   const text = sanitizeText(body.body, 300);
@@ -4309,45 +3948,41 @@ app.post('/api/social/chat', (req: Request, res: Response) => {
     return;
   }
 
-  const isPublicOrSelf =
-    threadProfileId === active.profile_id ||
-    PUBLIC_SHOWCASE_PROFILE_IDS.has(threadProfileId);
-  if (!isPublicOrSelf) {
-    if (!active.member_uid) {
-      res.status(401).json({error: 'Sign in to message registered players.'});
-      return;
-    }
-    const friendUid = threadProfileId.startsWith('prof_')
-      ? threadProfileId.slice('prof_'.length)
-      : '';
-    const isConnected = friendUid
-      ? Boolean(
-          db
-            .prepare(
-              'SELECT 1 FROM member_connections WHERE owner_uid = ? AND friend_uid = ? LIMIT 1'
-            )
-            .get(active.member_uid, friendUid)
-        )
-      : false;
-    if (!isConnected) {
-      res.status(403).json({error: 'Add this player to your Squad friends list to message privately.'});
+  // Allow messaging self or any real registered active player
+  if (threadProfileId !== active.profile_id) {
+    const targetRow = db
+      .prepare('SELECT member_uid FROM player_profiles WHERE profile_id = ? AND member_uid IS NOT NULL LIMIT 1')
+      .get(threadProfileId) as {member_uid: string | null} | undefined;
+    if (!targetRow) {
+      res.status(404).json({error: 'Recipient is not an active registered player.'});
       return;
     }
   }
 
   const now = new Date().toISOString();
+  const msgId = `chat_${crypto.randomBytes(5).toString('hex')}`;
   db.prepare(
     'INSERT INTO chat_messages (id, thread_profile_id, sender_name, body, is_gift_note, created_at) VALUES (?, ?, ?, ?, 0, ?)'
-  ).run(`chat_${crypto.randomBytes(5).toString('hex')}`, threadProfileId, active.name, text, now);
+  ).run(msgId, threadProfileId, active.name, text, now);
 
-  const refreshed = resolveActiveSocialProfile(req);
+  arenaHub.broadcastDirectChat({
+    id: msgId,
+    senderProfileId: active.profile_id,
+    senderName: active.name,
+    recipientProfileId: threadProfileId,
+    body: text,
+    createdAt: now,
+  });
+
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({state: buildSocialStatePayload(refreshed)});
 });
 
 app.post('/api/social/bff/bid', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
-  const partnerName = sanitizeText(body.partnerName, 60) || '✧D e v✧';
+  const partnerName = sanitizeText(body.partnerName, 60) || active.name;
   const bffLabel = sanitizeText(body.bffLabel, 30) || 'Besties';
   const BID_COST = 4000;
 
@@ -4370,7 +4005,7 @@ app.post('/api/social/bff/bid', (req: Request, res: Response) => {
     'UPDATE player_profiles SET gold = gold - ?, relations_json = ?, updated_at = ? WHERE profile_id = ?'
   ).run(BID_COST, JSON.stringify(rels.slice(0, 8)), now, active.profile_id);
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     message: `BFF Auction bid won! Paired "${entry}" for 4,000 Gold.`,
     state: buildSocialStatePayload(refreshed),
@@ -4379,7 +4014,8 @@ app.post('/api/social/bff/bid', (req: Request, res: Response) => {
 
 // --- First-Login-of-the-Day Energy Check-In Grant ---
 app.post('/api/social/energy-checkin', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const today = getUtcDateString(0);
   const lastEnergyDate = active.last_energy_checkin_date || '';
   const currentEnergy = typeof active.energy === 'number' ? active.energy : 100;
@@ -4410,7 +4046,7 @@ app.post('/api/social/energy-checkin', (req: Request, res: Response) => {
      WHERE profile_id = ?`
   ).run(energyGranted, today, now, active.profile_id);
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     alreadyGranted: false,
     energyGranted,
@@ -4423,7 +4059,8 @@ app.post('/api/social/energy-checkin', (req: Request, res: Response) => {
 
 // --- Daily Consecutive Check-In Rewards ---
 app.post('/api/social/checkin', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const today = getUtcDateString(0);
   const yesterday = getUtcDateString(-1);
   const lastDate = active.last_checkin_date || '';
@@ -4496,7 +4133,7 @@ app.post('/api/social/checkin', (req: Request, res: Response) => {
     return;
   }
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     streak: nextStreak,
     reward,
@@ -4507,7 +4144,8 @@ app.post('/api/social/checkin', (req: Request, res: Response) => {
 
 // --- 3D Cozy Room Decoration Layout Persistence ---
 app.post('/api/social/room/save', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const rawLighting = String(body.lighting || 'cozy');
   const lighting =
@@ -4556,7 +4194,7 @@ app.post('/api/social/room/save', (req: Request, res: Response) => {
     'UPDATE player_profiles SET room_lighting = ?, room_layout_json = ?, updated_at = ? WHERE profile_id = ?'
   ).run(lighting, JSON.stringify(validItems), now, active.profile_id);
 
-  const refreshed = resolveActiveSocialProfile(req);
+  const refreshed = resolveActiveSocialProfile(req) || active;
   res.json({
     message: `Saved 3D room layout (${validItems.length} items · ${lighting} lighting).`,
     state: buildSocialStatePayload(refreshed),
@@ -5576,76 +5214,24 @@ app.put('/api/admin/control/users/:uid/profile', requireControlAuth, (req: Authe
 });
 
 // =========================================================================
-// Admin Super-Admin & Demo Profile Showcase Editor (Picture, Name & Stats)
+// Admin Real Player Profile Editor (Picture, Name & Stats)
 // =========================================================================
 
 app.get('/api/admin/control/profiles', requireControlAuth, (_req: AuthedRequest, res: Response) => {
   const rows = db
     .prepare(
-      `SELECT * FROM player_profiles
-       ORDER BY CASE WHEN profile_id = 'prof_superadmin' THEN 0 WHEN member_uid IS NULL THEN 1 ELSE 2 END, charm DESC`
+      'SELECT * FROM player_profiles WHERE member_uid IS NOT NULL ORDER BY charm DESC LIMIT 150'
     )
     .all() as unknown as SocialProfileRow[];
   res.json({profiles: rows.map((row) => toSocialProfileDto(row, true))});
 });
 
-app.post('/api/admin/control/profiles', requireControlAuth, (req: AuthedRequest, res: Response) => {
-  const body = (req.body || {}) as Record<string, unknown>;
-  const name = sanitizeText(body.name, 40);
-  if (name.length < 2) {
-    res.status(400).json({error: 'Profile display name must be at least 2 characters.'});
-    return;
-  }
-  const profileId = `prof_demo_${crypto.randomBytes(4).toString('hex')}`;
-  const numericId = String(10000000 + crypto.randomInt(100000, 89999999));
-  const gender = sanitizeText(body.gender, 20) || 'Player';
-  const badge = sanitizeText(body.badge, 32) || 'RAINAKSH STAR';
-  const location = sanitizeText(body.location, 60) || 'India';
-  const signature = sanitizeText(body.signature, 200) || 'Welcome to RAINAKSH WORLD!';
-  const onlineStatus = sanitizeText(body.onlineStatus, 40) || 'In Voice Room';
-  const avatarUrl = sanitizeSafeImageOrUrl(body.avatarUrl);
-  const level = Math.max(1, Math.min(999, Math.round(Number(body.level) || 25)));
-  const charm = Math.max(0, Math.min(99999999, Math.round(Number(body.charm) || 3500)));
-  const orangeCoins = Math.max(0, Math.min(99999999, Math.round(Number(body.orangeCoins) || 1200)));
-  const gold = Math.max(0, Math.min(99999999, Math.round(Number(body.gold) || 8500)));
-  const blueCoins = Math.max(0, Math.min(99999999, Math.round(Number(body.blueCoins) || 300)));
-  const now = new Date().toISOString();
-
-  db.prepare(
-    `INSERT INTO player_profiles (
-      profile_id, member_uid, name, numeric_id, gender, level, exp, exp_max,
-      charm, next_charm_target, badge, location, signature, avatar_url,
-      orange_coins, blue_coins, gold, activeness_daily, family_activeness,
-      family_fund, family_name, family_id, moments_count, gifts_count, stars_count,
-      online_status, equipped_frame, equipped_bubble, equipped_bg,
-      relations_json, guard_json, updated_at
-    ) VALUES (?, NULL, ?, ?, ?, ?, 320, 600, ?, 12000, ?, ?, ?, ?, ?, ?, ?, 75, 80, 69300, 'RAINAKSH OFFICIAL', '10001', 4, 18, 28, ?, 'Rainbow Unicorn Frame', 'Chick Chat Bubble', 'Shining Stage Room BG', '["Besties"]', '[]', ?)`
-  ).run(
-    profileId,
-    name,
-    numericId,
-    gender,
-    level,
-    charm,
-    badge,
-    location,
-    signature,
-    avatarUrl,
-    orangeCoins,
-    blueCoins,
-    gold,
-    onlineStatus,
-    now
-  );
-
-  const created = db
-    .prepare('SELECT * FROM player_profiles WHERE profile_id = ? LIMIT 1')
-    .get(profileId) as unknown as SocialProfileRow;
-  res.status(201).json({
-    message: `Created profile showcase "${name}".`,
-    profile: toSocialProfileDto(created),
+app.post('/api/admin/control/profiles', requireControlAuth, (_req: AuthedRequest, res: Response) => {
+  res.status(400).json({
+    error: 'Demo profile creation is disabled. Only real registered players are allowed on the platform.',
   });
 });
+// Demo creation removed: real player enrollment lives in /api/admin/enroll
 
 app.put('/api/admin/control/profiles/:profileId', requireControlAuth, (req: AuthedRequest, res: Response) => {
   const profileId = sanitizeText(req.params.profileId, 128);
@@ -5798,12 +5384,12 @@ if (existingSongsCount === 0) {
   insertSong.run(
     'song_cozy_lounge',
     'Midnight Cozy Horizon',
-    'SHADOW-UNIT Mix',
+    'RAINAKSH MIX',
     'catalog',
     'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
     '#FB641B',
     '07:05',
-    'Heart❤️',
+    'RAINAKSH STUDIO',
     nowSeed
   );
   insertSong.run(
@@ -5814,12 +5400,14 @@ if (existingSongsCount === 0) {
     'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
     '#10B981',
     '05:44',
-    '✧D e v✧',
+    'RAINAKSH STUDIO',
     nowSeed
   );
 }
 try {
   db.prepare(`UPDATE songs_playlist SET artist = 'World DJ' WHERE artist = 'Arena DJ'`).run();
+  db.prepare(`UPDATE songs_playlist SET artist = 'RAINAKSH MIX', added_by = 'RAINAKSH STUDIO' WHERE artist = 'SHADOW-UNIT Mix'`).run();
+  db.prepare(`UPDATE songs_playlist SET added_by = 'RAINAKSH STUDIO' WHERE added_by IN ('Heart❤️', '✧D e v✧')`).run();
 } catch {
   // ignore
 }
@@ -5854,7 +5442,8 @@ app.get('/api/music/playlist', (_req: Request, res: Response) => {
 });
 
 app.post('/api/music/playlist', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const title = sanitizeText(body.title, 64);
   const artist = sanitizeText(body.artist, 48) || active.name;
@@ -6331,32 +5920,37 @@ const DEFAULT_FINGER_STATS = {
   R_PINKY: {hits: 0, misses: 0},
 };
 
-function buildTypingStatePayload(active: SocialProfileRow) {
-  const lessonRows = db
-    .prepare(
-      'SELECT * FROM typing_lesson_progress WHERE owner_profile_id = ? ORDER BY last_played_at DESC'
-    )
-    .all(active.profile_id) as Array<{
-    lesson_id: string;
-    best_wpm: number;
-    best_accuracy: number;
-    stars: number;
-    best_score: number;
-    attempts: number;
-    last_played_at: string;
-  }>;
+function buildTypingStatePayload(active: SocialProfileRow | null) {
+  const activeProfileId = active?.profile_id || '';
+  const lessonRows = activeProfileId
+    ? (db
+        .prepare(
+          'SELECT * FROM typing_lesson_progress WHERE owner_profile_id = ? ORDER BY last_played_at DESC'
+        )
+        .all(activeProfileId) as Array<{
+        lesson_id: string;
+        best_wpm: number;
+        best_accuracy: number;
+        stars: number;
+        best_score: number;
+        attempts: number;
+        last_played_at: string;
+      }>)
+    : [];
 
-  const statRow = db
-    .prepare('SELECT * FROM typing_profile_stats WHERE owner_profile_id = ? LIMIT 1')
-    .get(active.profile_id) as
-    | {
-        total_sessions: number;
-        total_seconds: number;
-        weak_keys_json: string;
-        finger_stats_json: string;
-        history_json: string;
-      }
-    | undefined;
+  const statRow = activeProfileId
+    ? (db
+        .prepare('SELECT * FROM typing_profile_stats WHERE owner_profile_id = ? LIMIT 1')
+        .get(activeProfileId) as
+        | {
+            total_sessions: number;
+            total_seconds: number;
+            weak_keys_json: string;
+            finger_stats_json: string;
+            history_json: string;
+          }
+        | undefined)
+    : undefined;
 
   let weakKeys: Record<string, number> = {};
   let fingerStats = JSON.parse(JSON.stringify(DEFAULT_FINGER_STATS)) as typeof DEFAULT_FINGER_STATS;
@@ -6394,14 +5988,16 @@ function buildTypingStatePayload(active: SocialProfileRow) {
       ? Math.round(lessonRows.reduce((acc, r) => acc + r.best_accuracy, 0) / lessonRows.length)
       : 100;
 
-  const customDrills = db
-    .prepare('SELECT id, title, text, created_at FROM typing_custom_drills WHERE owner_profile_id = ? ORDER BY created_at DESC LIMIT 20')
-    .all(active.profile_id) as Array<{
-    id: string;
-    title: string;
-    text: string;
-    created_at: string;
-  }>;
+  const customDrills = activeProfileId
+    ? (db
+        .prepare('SELECT id, title, text, created_at FROM typing_custom_drills WHERE owner_profile_id = ? ORDER BY created_at DESC LIMIT 20')
+        .all(activeProfileId) as Array<{
+        id: string;
+        title: string;
+        text: string;
+        created_at: string;
+      }>)
+    : [];
 
   const leaderRows = db
     .prepare(
@@ -6411,12 +6007,12 @@ function buildTypingStatePayload(active: SocialProfileRow) {
               COALESCE(ROUND(AVG(t.best_accuracy)), 100) AS accuracy_avg
        FROM player_profiles p
        LEFT JOIN typing_lesson_progress t ON p.profile_id = t.owner_profile_id
-       WHERE p.profile_id != 'prof_guest' OR p.profile_id = ?
+       WHERE p.member_uid IS NOT NULL
        GROUP BY p.profile_id
        ORDER BY total_stars DESC, avg_wpm DESC
        LIMIT 10`
     )
-    .all(active.profile_id) as Array<{
+    .all() as Array<{
     profile_id: string;
     name: string;
     total_stars: number;
@@ -6465,7 +6061,8 @@ app.get('/api/typing/state', (req: Request, res: Response) => {
 });
 
 app.post('/api/typing/complete', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const lessonId = sanitizeText(body.lessonId, 60);
   const label = sanitizeText(body.label, 48) || lessonId;
@@ -6631,7 +6228,7 @@ app.post('/api/typing/complete', (req: Request, res: Response) => {
 
     db.exec('COMMIT');
 
-    const refreshedSocial = resolveActiveSocialProfile(req);
+    const refreshedSocial = resolveActiveSocialProfile(req) || active;
     res.json({
       coinReward,
       expReward,
@@ -6650,7 +6247,8 @@ app.post('/api/typing/complete', (req: Request, res: Response) => {
 });
 
 app.post('/api/typing/custom-drill', (req: Request, res: Response) => {
-  const active = resolveActiveSocialProfile(req);
+  const active = requireSocialProfile(req, res);
+  if (!active) return;
   const body = (req.body || {}) as Record<string, unknown>;
   const title = sanitizeText(body.title, 48);
   const text = sanitizeText(body.text, 500);
@@ -6692,6 +6290,9 @@ interface ArenaClient {
   z: number;
   rotationY: number;
   action: string;
+  micActive: boolean;
+  isSpeaking: boolean;
+  audioLevel: number;
   lastMoveAt: number;
   lastChatAt: number;
   isAlive: boolean;
@@ -6701,6 +6302,7 @@ class ArenaRealtimeHub {
   clients = new Map<string, ArenaClient>();
   shards = new Map<string, Map<string, ArenaClient>>();
   byProfile = new Map<string, Set<ArenaClient>>();
+  gameLobbies = new Map<string, Record<string, unknown>>();
   startedAt = Date.now();
 
   pickShard(roomKey: string): string {
@@ -6745,6 +6347,9 @@ class ArenaRealtimeHub {
       z: c.z,
       rotationY: c.rotationY,
       action: c.action,
+      micActive: c.micActive,
+      isSpeaking: c.isSpeaking,
+      audioLevel: c.audioLevel,
     };
   }
 
@@ -6756,9 +6361,9 @@ class ArenaRealtimeHub {
     const client: ArenaClient = {
       clientId,
       ws,
-      profileId: 'prof_guest',
+      profileId: '',
       verifiedProfile: false,
-      name: 'GuestPlayer',
+      name: 'Player',
       badge: 'PLAYER',
       level: 1,
       avatarUrl: '',
@@ -6768,6 +6373,9 @@ class ArenaRealtimeHub {
       z: 0.85,
       rotationY: 0,
       action: 'idle',
+      micActive: false,
+      isSpeaking: false,
+      audioLevel: 0,
       lastMoveAt: 0,
       lastChatAt: 0,
       isAlive: true,
@@ -6829,6 +6437,7 @@ class ArenaRealtimeHub {
       }
     }
     client.profileId = nextProfileId;
+    if (!nextProfileId) return;
     let nextSet = this.byProfile.get(nextProfileId);
     if (!nextSet) {
       nextSet = new Set<ArenaClient>();
@@ -6891,9 +6500,12 @@ class ArenaRealtimeHub {
       const rawToken = typeof msg.token === 'string' ? msg.token.trim() : '';
       const tokenPayload = rawToken ? verifyToken(rawToken) : null;
       const isVerifiedMember = Boolean(tokenPayload && tokenPayload.role === 'member');
+      const requestedPid = sanitizeText(msg.profileId, 80);
       const profileId = isVerifiedMember
         ? `prof_${tokenPayload!.sub}`
-        : 'prof_guest';
+        : requestedPid && requestedPid !== 'prof_guest'
+          ? requestedPid
+          : '';
       const name = sanitizeText(msg.name, 40) || 'Player';
       const badge = sanitizeText(msg.badge, 32) || 'PLAYER';
       const level = Math.max(1, Math.min(999, Math.round(Number(msg.level) || 1)));
@@ -6908,6 +6520,7 @@ class ArenaRealtimeHub {
       client.badge = badge;
       client.level = level;
       client.avatarUrl = avatarUrl;
+      client.micActive = Boolean(msg.micActive);
 
       if (client.roomKey !== roomKey) {
         client.roomKey = roomKey;
@@ -6926,7 +6539,7 @@ class ArenaRealtimeHub {
       const shard = this.shards.get(client.shardId);
       const peers = shard
         ? Array.from(shard.values())
-            .filter((p) => p.clientId !== client.clientId)
+            .filter((p) => p.clientId !== client.clientId && Boolean(p.profileId))
             .map((p) => this.serializePeer(p))
         : [];
 
@@ -6942,17 +6555,21 @@ class ArenaRealtimeHub {
         })
       );
 
-      this.broadcastToShard(
-        client.shardId,
-        {
-          type: 'peer_joined',
-          peer: this.serializePeer(client),
-          onlinePlayers: this.clients.size,
-        },
-        client.clientId
-      );
+      if (profileId) {
+        this.broadcastToShard(
+          client.shardId,
+          {
+            type: 'peer_joined',
+            peer: this.serializePeer(client),
+            onlinePlayers: this.clients.size,
+          },
+          client.clientId
+        );
+      }
       return;
     }
+
+    if (!client.profileId) return;
 
     if (msg.type === 'avatar_move') {
       const now = Date.now();
@@ -6986,6 +6603,65 @@ class ArenaRealtimeHub {
       return;
     }
 
+    if (msg.type === 'voice_state') {
+      client.micActive = Boolean(msg.micActive);
+      client.isSpeaking = Boolean(msg.isSpeaking);
+      client.audioLevel = Math.max(0, Math.min(100, Math.round(Number(msg.audioLevel) || 0)));
+      this.broadcastToShard(
+        client.shardId,
+        {
+          type: 'voice_state',
+          clientId: client.clientId,
+          profileId: client.profileId,
+          micActive: client.micActive,
+          isSpeaking: client.isSpeaking,
+          audioLevel: client.audioLevel,
+        },
+        client.clientId
+      );
+      return;
+    }
+
+    if (msg.type === 'rtc_signal') {
+      const toClientId = sanitizeText(msg.toClientId, 64);
+      const target = this.clients.get(toClientId);
+      if (!target || target.shardId !== client.shardId) return;
+      const kind = msg.kind === 'offer' || msg.kind === 'answer' || msg.kind === 'ice' ? msg.kind : '';
+      if (!kind || !msg.payload) return;
+      this.safeSend(
+        target.ws,
+        JSON.stringify({
+          type: 'rtc_signal',
+          fromClientId: client.clientId,
+          fromProfileId: client.profileId,
+          fromName: client.name,
+          kind,
+          payload: msg.payload,
+        })
+      );
+      return;
+    }
+
+    if (msg.type === 'game_sync') {
+      const roomCode = sanitizeText(msg.roomCode, 12).toUpperCase();
+      if (!/^[A-Z0-9]{4,10}$/.test(roomCode)) return;
+      if (msg.lobby && typeof msg.lobby === 'object') {
+        this.gameLobbies.set(roomCode, msg.lobby as Record<string, unknown>);
+      }
+      this.broadcastToShard(
+        client.shardId,
+        {
+          type: 'game_sync',
+          roomCode,
+          lobby: msg.lobby || null,
+          stroke: msg.stroke || null,
+          senderClientId: client.clientId,
+        },
+        client.clientId
+      );
+      return;
+    }
+
     if (msg.type === 'room_chat') {
       const now = Date.now();
       if (now - client.lastChatAt < 350) return;
@@ -7001,8 +6677,26 @@ class ArenaRealtimeHub {
         roomKey,
         senderProfileId: client.profileId,
         sender: client.name,
+        kind: msg.kind === 'gift' || msg.kind === 'system' ? msg.kind : 'chat',
         text,
       });
+    }
+  }
+
+  broadcastDirectChat(payload: {
+    id: string;
+    senderProfileId: string;
+    senderName: string;
+    recipientProfileId: string;
+    body: string;
+    createdAt: string;
+  }) {
+    const raw = JSON.stringify({type: 'direct:message', message: payload});
+    for (const c of this.byProfile.get(payload.recipientProfileId) || []) {
+      this.safeSend(c.ws, raw);
+    }
+    for (const c of this.byProfile.get(payload.senderProfileId) || []) {
+      this.safeSend(c.ws, raw);
     }
   }
 
@@ -7079,12 +6773,16 @@ app.get('/api/arena/stats', (_req: Request, res: Response) => {
   res.json(arenaHub.getStats());
 });
 
+app.get('/api/games/lobbies', (_req: Request, res: Response) => {
+  res.json({lobbies: Array.from(arenaHub.gameLobbies.values()).slice(0, 50)});
+});
+
 async function startServer() {
   const httpServer = http.createServer(app);
   const arenaWss = new WebSocketServer({
     noServer: true,
     perMessageDeflate: false,
-    maxPayload: 16 * 1024,
+    maxPayload: 64 * 1024,
   });
 
   arenaWss.on('connection', (ws) => {

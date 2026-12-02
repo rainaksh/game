@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAINAKSH WORLD — Redirecting</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var baseSegments = l.pathname.split('/').filter(Boolean);
+        // Preserve repository base path on project pages (e.g. /repo-name/) or root /
+        var targetPath =
+          l.hostname.endsWith('.github.io') && baseSegments.length > 0
+            ? '/' + baseSegments[0] + '/'
+            : '/';
+        l.replace(l.protocol + '//' + l.host + targetPath + l.search + l.hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

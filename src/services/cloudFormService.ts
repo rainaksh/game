@@ -32,6 +32,7 @@ import {
   SocialProfile,
   SocialStatePayload,
 } from '../types.ts';
+import {syncPublicPlayerCard} from './cloudRealtimeService.ts';
 
 export interface CloudProfileSyncSnapshot {
   profileId: string;
@@ -887,7 +888,7 @@ export async function pushCloudProfileState(
   state: SocialStatePayload
 ): Promise<void> {
   const active = state.activeProfile;
-  if (!active || active.profileId === 'prof_guest') return;
+  if (!active || !active.profileId || !active.memberUid) return;
 
   const profileKey = await computeCloudProfileKey(member.customUserId, member.email);
   const path = `cloudProfiles/${profileKey}`;
@@ -985,6 +986,7 @@ export async function pushCloudProfileState(
     }
     activeSyncVersionByKey.set(profileKey, nextVersion);
     void syncCloudDirectoryCard(member, active);
+    void syncPublicPlayerCard(active, member);
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -1033,7 +1035,7 @@ export async function appendGiftToCloudMailbox(gift: GiftLogRecord): Promise<voi
 export async function fetchCloudGiftMailbox(
   profileId: string
 ): Promise<GiftLogRecord[]> {
-  if (!profileId || profileId === 'prof_guest') return [];
+  if (!profileId) return [];
   const mailboxKey = await computeCloudMailboxKey(profileId);
   const path = `cloudGiftMailboxes/${mailboxKey}`;
   try {
@@ -1051,7 +1053,7 @@ export function subscribeCloudGiftMailbox(
   profileId: string,
   onGifts: (entries: GiftLogRecord[]) => void
 ): () => void {
-  if (!profileId || profileId === 'prof_guest') return () => {};
+  if (!profileId) return () => {};
   let unsub: (() => void) | null = null;
   let cancelled = false;
 

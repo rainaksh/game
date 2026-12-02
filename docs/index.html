@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAINAKSH WORLD — 3D Social Hub, Typing &amp; Gaming</title>
+    <meta
+      name="description"
+      content="RAINAKSH WORLD: Claim a unique User ID, play 4-Player Live Ludo with Voice & Coins, explore 3D Cozy Avatar Spaces, and master touch typing in TypingClub Academy."
+    />
+    <meta property="og:title" content="RAINAKSH WORLD — 3D Social Hub, Typing &amp; Gaming" />
+    <meta
+      property="og:description"
+      content="RAINAKSH WORLD with 4-Player Live Ludo, Coin Wagers, Voice Chat, 3D Avatar Studio, TypingClub Academy & cross-device cloud sync."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@700;800;900&family=Oxanium:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-DLef7NBQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DX8MqGK7.css">
+  </head>
+  <body class="bg-[#F1F3F6] text-slate-900 antialiased">
+    <div id="root"></div>
+    <script>
+      (function () {
+        var h = (window.location.hostname || '').toLowerCase();
+        var p = window.location.pathname || '/';
+        var scripts = document.getElementsByTagName('script');
+        var hasUnbuiltEntry = false;
+        for (var i = 0; i < scripts.length; i++) {
+          var s = scripts[i].getAttribute('src') || '';
+          if (s.indexOf('/src/main.tsx') !== -1) {
+            hasUnbuiltEntry = true;
+            break;
+          }
+        }
+        // If GitHub Pages serves raw main branch root (not /docs and not GitHub Actions ./dist), forward cleanly to prebuilt ./docs/
+        if (
+          hasUnbuiltEntry &&
+          (h.endsWith('.github.io') || window.location.protocol === 'file:') &&
+          p.indexOf('/docs/') === -1 &&
+          !p.endsWith('/docs')
+        ) {
+          var base = p.endsWith('/') ? p : p.replace(/[^/]*$/, '');
+          window.location.replace(base + 'docs/' + window.location.search + window.location.hash);
+          return;
+        }
+
+        // Fallback card ONLY if app module bundle fails to execute (prevents silent blank page)
+        window.__RAINAKSH_MOUNTED__ = false;
+        var showRecovery = function (reason) {
+          if (window.__RAINAKSH_MOUNTED__) return;
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:sans-serif;background:#F1F3F6;">' +
+            '<div style="max-width:420px;width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 25px rgba(15,23,42,.08);">' +
+            '<h1 style="margin:0 0 8px;font-size:18px;font-weight:800;color:#172337;">RAINAKSH WORLD</h1>' +
+            '<p style="margin:0 0 16px;font-size:13px;color:#475569;line-height:1.5;">' +
+            reason +
+            '</p>' +
+            '<button onclick="window.location.reload()" style="background:#2874F0;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;">Reload Page</button>' +
+            '</div></div>';
+        };
+        window.addEventListener('error', function (e) {
+          if (!window.__RAINAKSH_MOUNTED__ && e && e.target && e.target.tagName === 'SCRIPT') {
+            showRecovery('App bundle failed to load on this connection. Please reload to reconnect.');
+          }
+        }, true);
+        window.setTimeout(function () {
+          if (!window.__RAINAKSH_MOUNTED__) {
+            showRecovery('Taking longer than expected to load RAINAKSH WORLD. Tap reload to retry.');
+          }
+        }, 6500);
+      })();
+    </script>
+  </body>
+</html>

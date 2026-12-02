@@ -241,9 +241,9 @@ export function AdminControlCenter({
   const [uCheckinStreak, setUCheckinStreak] = useState(0);
   const [uAvatarUrl, setUAvatarUrl] = useState('');
 
-  // Showcase / Super Admin / Demo Users direct profile editor state
+  // Real registered players direct profile editor state
   const [showcaseProfiles, setShowcaseProfiles] = useState<SocialProfile[]>([]);
-  const [selectedProfileId, setSelectedProfileId] = useState<string>('prof_superadmin');
+  const [selectedProfileId, setSelectedProfileId] = useState<string>('');
   const [pName, setPName] = useState('');
   const [pGender, setPGender] = useState('Non-binary');
   const [pBadge, setPBadge] = useState('');
@@ -2295,42 +2295,24 @@ export function AdminControlCenter({
                   </div>
                 </form>
 
-                {/* Super Admin & Demo Showcase Profiles Manager */}
+                {/* Real Registered Players Profile Editor */}
                 <div className="fk-card rounded-2xl p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
                       <h4 className="text-sm font-extrabold text-slate-900">
-                        Super Admin &amp; Demo Profiles Editor (Photos, Name &amp; Stats)
+                        Real Registered Players Profile Editor (Photos, Name &amp; Stats)
                       </h4>
                       <p className="text-[11px] text-slate-500">
-                        Add, edit, or upload profile photos for Super Admin (`prof_superadmin`) and Demo players (`✧D e v✧`, `Heart❤️`, etc.).
+                        Edit display name, badges, balances, or upload profile photos for registered members (all demo accounts permanently removed).
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreatingNewProfile((v) => !v);
-                        if (!creatingNewProfile) {
-                          setPName('');
-                          setPAvatarUrl('');
-                          setPBadge('VIP Star');
-                          setPLocation('India');
-                          setPSignature('');
-                          setPLevel(10);
-                          setPCharm(2500);
-                          setPCoins(2000);
-                          setPGold(1000);
-                          setPBlueCoins(500);
-                        }
-                      }}
-                      className="btn-3d-blue inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white rounded-xl cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-[#FFE500]" />
-                      {creatingNewProfile ? 'Edit Existing Profile' : 'Add New Demo Profile'}
-                    </button>
                   </div>
 
-                  {!creatingNewProfile && (
+                  {showcaseProfiles.length === 0 ? (
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                      No registered player profiles found yet. Registered accounts appear here automatically.
+                    </div>
+                  ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {showcaseProfiles.map((sp) => (
                         <button
@@ -2338,8 +2320,9 @@ export function AdminControlCenter({
                           type="button"
                           onClick={() => {
                             setSelectedProfileId(sp.profileId);
+                            setCreatingNewProfile(false);
                             setPName(sp.name);
-                            setPGender(sp.gender || 'Female');
+                            setPGender(sp.gender || 'Player');
                             setPBadge(sp.badge || '');
                             setPLocation(sp.location || '');
                             setPOnlineStatus(sp.onlineStatus || 'Online');
@@ -2465,7 +2448,7 @@ export function AdminControlCenter({
                       <div className="sm:col-span-3 p-3 rounded-xl bg-[#F1F3F6] border border-slate-200 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-bold text-slate-900">
-                            Super Admin / Demo Profile Photo
+                            Super Admin / Player Profile Photo
                           </span>
                           <div className="flex items-center gap-2">
                             <input
@@ -2527,7 +2510,7 @@ export function AdminControlCenter({
                           {savingShowcase
                             ? 'Saving Profile...'
                             : creatingNewProfile
-                              ? 'Create Demo Profile'
+                              ? 'Create Player Profile'
                               : 'Save Profile Details & Photo'}
                         </span>
                       </button>

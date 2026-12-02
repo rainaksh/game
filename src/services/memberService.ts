@@ -46,8 +46,34 @@ import {
   pushCloudProfileState,
   submitCloudFormResponseAndVault,
 } from './cloudFormService.ts';
+import {
+  buildDefaultLegalConfig,
+  buildDefaultPlatformConfig,
+  buildDefaultPlaylistTracks,
+  cloudAddFriendByIdentifier,
+  cloudBuildInviteSummary,
+  cloudBuyShopItem,
+  cloudClaimDailyCheckin,
+  cloudClaimDailyEnergyCheckin,
+  cloudClaimTaskReward,
+  cloudCompleteMiniGame,
+  cloudCustomizeSocialProfile,
+  cloudSettleGameWager,
+  cloudEquipShopItem,
+  cloudLikeMomentPost,
+  cloudPlaceBffBid,
+  cloudPublishMomentPost,
+  cloudSaveRoomDecorLayout,
+  cloudSendChatMsg,
+  cloudSendGiftAction,
+  loadLocalSocialCache,
+  loadLocalTypingState,
+  saveLocalSocialCache,
+  saveLocalTypingState,
+} from './cloudSocialFallback.ts';
 
 let activeCloudSyncMember: MemberRecord | null = null;
+let latestSocialStateCache: SocialStatePayload | null = null;
 
 interface MemoryRegistrationRetryTask {
   payload: RegistrationPayload;
@@ -73,7 +99,7 @@ function scheduleBackgroundRegistrationCloudRetry(task: MemoryRegistrationRetryT
     try {
       await submitCloudFormResponseAndVault(next.payload, next.member);
       const initialSocial = await fetchSocialState(next.token).catch(() => null);
-      if (initialSocial && initialSocial.activeProfile?.profileId !== 'prof_guest') {
+      if (initialSocial?.activeProfile?.memberUid) {
         await pushCloudProfileState(next.member, initialSocial).catch(() => {});
       }
       pendingMemoryCloudRetries.shift();
@@ -144,11 +170,16 @@ export function clearCachedMemberSummary(): void {
 
 export function setActiveCloudSyncMember(member: MemberRecord | null): void {
   activeCloudSyncMember = member;
+  if (!member) {
+    latestSocialStateCache = null;
+  }
 }
 
 function backgroundPushSocialState(state: SocialStatePayload): void {
+  latestSocialStateCache = state;
+  saveLocalSocialCache(state);
   const member = activeCloudSyncMember;
-  if (!member || !state?.activeProfile || state.activeProfile.profileId === 'prof_guest') {
+  if (!member || !state?.activeProfile?.memberUid) {
     return;
   }
   void pushCloudProfileState(member, state).catch(() => {
@@ -281,6 +312,10 @@ async function apiRequest<T>(
     if (timerId !== null) globalThis.clearTimeout(timerId);
   }
 
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  if (res.ok && !contentType.includes('application/json')) {
+    throw new ApiHttpError('API endpoint not found.', 404);
+  }
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     const message =
@@ -412,7 +447,7 @@ export async function registerMember(payload: RegistrationPayload): Promise<{
     activeCloudSyncMember = serverResult.member;
     void fetchSocialState(serverResult.token)
       .then((initialSocial) => {
-        if (initialSocial?.activeProfile && initialSocial.activeProfile.profileId !== 'prof_guest') {
+        if (initialSocial?.activeProfile?.memberUid) {
           return pushCloudProfileState(serverResult!.member, initialSocial);
         }
       })
@@ -443,7 +478,7 @@ export async function registerMember(payload: RegistrationPayload): Promise<{
     activeCloudSyncMember = exchanged.member;
     void fetchSocialState(exchanged.token)
       .then((initialSocial) => {
-        if (initialSocial?.activeProfile && initialSocial.activeProfile.profileId !== 'prof_guest') {
+        if (initialSocial?.activeProfile?.memberUid) {
           return pushCloudProfileState(exchanged.member, initialSocial);
         }
       })
@@ -469,9 +504,9 @@ export async function registerMember(payload: RegistrationPayload): Promise<{
     .slice(-4)}`;
   activeCloudSyncMember = finalCloudMember;
   const cloudToken = `cloud:${finalCloudMember.uid}`;
-  void fetchSocialState(cloudToken)
+  void fetchSocialState(cloudToken, finalCloudMember)
     .then((initialSocial) => {
-      if (initialSocial?.activeProfile && initialSocial.activeProfile.profileId !== 'prof_guest') {
+      if (initialSocial?.activeProfile?.memberUid) {
         return pushCloudProfileState(finalCloudMember, initialSocial);
       }
     })
@@ -762,72 +797,96 @@ export async function buildCloudSocialStateForMember(
   member: MemberRecord
 ): Promise<SocialStatePayload> {
   const profileId = `prof_${member.uid}`;
+  const cachedLocal = loadLocalSocialCache(profileId);
   const [cloudSnapshot, mailboxGifts] = await Promise.all([
     fetchCloudProfileState(member).catch(() => null),
     fetchCloudGiftMailbox(profileId).catch(() => [] as GiftLogRecord[]),
   ]);
   const today = new Date().toISOString().slice(0, 10);
+  const localProfile = cachedLocal?.activeProfile;
   const activeProfile: SocialProfile = {
     profileId,
     memberUid: member.uid,
-    name: cloudSnapshot?.displayName || member.fullName || member.username,
-    numericId: cloudSnapshot?.numericId || '20260001',
-    gender: cloudSnapshot?.gender || 'Player',
-    level: cloudSnapshot?.level ?? 12,
-    exp: cloudSnapshot?.exp ?? 120,
-    expMax: cloudSnapshot?.expMax ?? 400,
-    charm: cloudSnapshot?.charm ?? 1250,
-    nextCharmTarget: cloudSnapshot?.nextCharmTarget ?? 4000,
-    badge: cloudSnapshot?.badge || member.tier.toUpperCase(),
-    location: cloudSnapshot?.location || 'India',
-    birthday: cloudSnapshot?.birthday || '',
-    showPlayShow: cloudSnapshot?.showPlayShow !== false,
-    signature: cloudSnapshot?.signature || member.bio || `${member.customUserId} · RAINAKSH WORLD`,
-    avatarUrl: cloudSnapshot?.avatarUrl || '',
-    coverUrl: cloudSnapshot?.coverUrl || '',
-    nameGlowStyle: cloudSnapshot?.nameGlowStyle || 'royal',
-    orangeCoins: cloudSnapshot?.orangeCoins ?? 660,
-    blueCoins: cloudSnapshot?.blueCoins ?? 194,
-    gold: cloudSnapshot?.gold ?? 5500,
-    activenessDaily: cloudSnapshot?.activenessDaily ?? 20,
-    familyActiveness: cloudSnapshot?.familyActiveness ?? 30,
-    familyFund: cloudSnapshot?.familyFund ?? 69300,
-    familyName: 'SHADOW-UNIT',
-    familyId: '12302',
-    momentsCount: cloudSnapshot?.momentsCount ?? 0,
-    giftsCount: Math.max(cloudSnapshot?.giftsCount ?? 0, mailboxGifts.length),
-    starsCount: cloudSnapshot?.starsCount ?? 0,
+    name:
+      cloudSnapshot?.displayName ||
+      localProfile?.name ||
+      member.fullName ||
+      member.username,
+    numericId: cloudSnapshot?.numericId || localProfile?.numericId || '20260001',
+    gender: cloudSnapshot?.gender || localProfile?.gender || 'Player',
+    level: cloudSnapshot?.level ?? localProfile?.level ?? 1,
+    exp: cloudSnapshot?.exp ?? localProfile?.exp ?? 0,
+    expMax: cloudSnapshot?.expMax ?? localProfile?.expMax ?? 400,
+    charm: cloudSnapshot?.charm ?? localProfile?.charm ?? 0,
+    nextCharmTarget: cloudSnapshot?.nextCharmTarget ?? localProfile?.nextCharmTarget ?? 1000,
+    badge: cloudSnapshot?.badge || localProfile?.badge || member.tier.toUpperCase(),
+    location: cloudSnapshot?.location || localProfile?.location || 'India',
+    birthday: cloudSnapshot?.birthday || localProfile?.birthday || '',
+    showPlayShow: cloudSnapshot?.showPlayShow ?? localProfile?.showPlayShow ?? true,
+    signature:
+      cloudSnapshot?.signature ||
+      localProfile?.signature ||
+      member.bio ||
+      `${member.customUserId} · RAINAKSH WORLD`,
+    avatarUrl: cloudSnapshot?.avatarUrl || localProfile?.avatarUrl || '',
+    coverUrl: cloudSnapshot?.coverUrl || localProfile?.coverUrl || '',
+    nameGlowStyle: cloudSnapshot?.nameGlowStyle || localProfile?.nameGlowStyle || 'royal',
+    orangeCoins: cloudSnapshot?.orangeCoins ?? localProfile?.orangeCoins ?? 660,
+    blueCoins: cloudSnapshot?.blueCoins ?? localProfile?.blueCoins ?? 194,
+    gold: cloudSnapshot?.gold ?? localProfile?.gold ?? 5500,
+    activenessDaily: cloudSnapshot?.activenessDaily ?? localProfile?.activenessDaily ?? 0,
+    familyActiveness: cloudSnapshot?.familyActiveness ?? localProfile?.familyActiveness ?? 0,
+    familyFund: cloudSnapshot?.familyFund ?? localProfile?.familyFund ?? 0,
+    familyName: 'RAINAKSH SQUAD',
+    familyId: member.customUserId,
+    momentsCount: cloudSnapshot?.momentsCount ?? localProfile?.momentsCount ?? 0,
+    giftsCount: Math.max(
+      cloudSnapshot?.giftsCount ?? localProfile?.giftsCount ?? 0,
+      mailboxGifts.length
+    ),
+    starsCount: cloudSnapshot?.starsCount ?? localProfile?.starsCount ?? 0,
     onlineStatus: 'Online',
-    equippedFrame: cloudSnapshot?.equippedFrame || 'Rainbow Unicorn Frame',
-    equippedBubble: cloudSnapshot?.equippedBubble || 'Chick Chat Bubble',
-    equippedBg: cloudSnapshot?.equippedBg || 'Shining Stage Room BG',
-    relations: ['Besties'],
-    guardLeaders: [],
-    checkinStreak: cloudSnapshot?.checkinStreak ?? 0,
-    lastCheckinDate: cloudSnapshot?.lastCheckinDate || '',
-    canClaimDailyCheckin: (cloudSnapshot?.lastCheckinDate || '') !== today,
-    energy: cloudSnapshot?.energy ?? 100,
-    lastEnergyCheckinDate: cloudSnapshot?.lastEnergyCheckinDate || '',
-    canClaimDailyEnergy: (cloudSnapshot?.lastEnergyCheckinDate || '') !== today,
-    roomLighting: cloudSnapshot?.roomLighting || 'cozy',
-    roomDecorLayout: cloudSnapshot?.roomDecorLayout || [],
+    equippedFrame: cloudSnapshot?.equippedFrame || localProfile?.equippedFrame || '',
+    equippedBubble: cloudSnapshot?.equippedBubble || localProfile?.equippedBubble || '',
+    equippedBg: cloudSnapshot?.equippedBg || localProfile?.equippedBg || '',
+    relations: localProfile?.relations || [],
+    guardLeaders: localProfile?.guardLeaders || [],
+    checkinStreak: cloudSnapshot?.checkinStreak ?? localProfile?.checkinStreak ?? 0,
+    lastCheckinDate: cloudSnapshot?.lastCheckinDate || localProfile?.lastCheckinDate || '',
+    canClaimDailyCheckin:
+      (cloudSnapshot?.lastCheckinDate || localProfile?.lastCheckinDate || '') !== today,
+    energy: cloudSnapshot?.energy ?? localProfile?.energy ?? 100,
+    lastEnergyCheckinDate:
+      cloudSnapshot?.lastEnergyCheckinDate || localProfile?.lastEnergyCheckinDate || '',
+    canClaimDailyEnergy:
+      (cloudSnapshot?.lastEnergyCheckinDate || localProfile?.lastEnergyCheckinDate || '') !== today,
+    roomLighting: cloudSnapshot?.roomLighting || localProfile?.roomLighting || 'cozy',
+    roomDecorLayout: cloudSnapshot?.roomDecorLayout || localProfile?.roomDecorLayout || [],
   };
   const mergedGiftsMap = new Map<string, GiftLogRecord>();
   for (const g of mailboxGifts) mergedGiftsMap.set(g.id, g);
   for (const g of cloudSnapshot?.recentGifts || []) {
     if (!mergedGiftsMap.has(g.id)) mergedGiftsMap.set(g.id, g);
   }
-  return {
+  const built: SocialStatePayload = {
     activeProfile,
-    profiles: [activeProfile],
-    moments: [],
+    profiles: [activeProfile, ...(cachedLocal?.profiles || []).filter((p) => p.profileId !== profileId)],
+    connectedProfileIds: cachedLocal?.connectedProfileIds || [],
+    moments: cachedLocal?.moments || [],
     giftLogs: Array.from(mergedGiftsMap.values()).sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt)
     ),
-    ownedItems: cloudSnapshot?.ownedItems || [],
-    claimedTasks: cloudSnapshot?.claimedTasks || [],
-    chats: [],
+    ownedItems: cloudSnapshot?.ownedItems || cachedLocal?.ownedItems || [],
+    claimedTasks: cloudSnapshot?.claimedTasks || cachedLocal?.claimedTasks || [],
+    chats: cachedLocal?.chats || [],
   };
+  latestSocialStateCache = built;
+  saveLocalSocialCache(built);
+  return built;
+}
+
+function shouldUseCloudOnly(token: string | null): boolean {
+  return Boolean(token && token.startsWith('cloud:'));
 }
 
 export async function fetchSocialState(
@@ -835,11 +894,14 @@ export async function fetchSocialState(
   memberOverride?: MemberRecord | null
 ): Promise<SocialStatePayload> {
   const memberForCloud = memberOverride || activeCloudSyncMember;
-  if (token && token.startsWith('cloud:') && memberForCloud) {
+  if (shouldUseCloudOnly(token) && memberForCloud) {
     return buildCloudSocialStateForMember(memberForCloud);
   }
   try {
-    return await apiRequest('/api/social/state', {method: 'GET'}, token);
+    const res = await apiRequest<SocialStatePayload>('/api/social/state', {method: 'GET'}, token);
+    latestSocialStateCache = res;
+    saveLocalSocialCache(res);
+    return res;
   } catch (err) {
     if (isBackendRouteUnavailableError(err) && memberForCloud) {
       return buildCloudSocialStateForMember(memberForCloud);
@@ -862,45 +924,73 @@ export async function sendGiftAction(
   giftRecord?: GiftLogRecord;
   state: SocialStatePayload;
 }> {
-  const res = await apiRequest<{
-    summary: GiftSendSummary;
-    giftRecord?: GiftLogRecord;
-    state: SocialStatePayload;
-  }>('/api/social/gift', {method: 'POST', body: JSON.stringify(payload)}, token);
-
-  backgroundPushSocialState(res.state);
-  if (res.giftRecord) {
-    void appendGiftToCloudMailbox(res.giftRecord).catch(() => {
-      // non-fatal mailbox push
-    });
+  if (shouldUseCloudOnly(token)) {
+    return cloudSendGiftAction(activeCloudSyncMember, latestSocialStateCache, payload);
   }
-  return res;
+  try {
+    const res = await apiRequest<{
+      summary: GiftSendSummary;
+      giftRecord?: GiftLogRecord;
+      state: SocialStatePayload;
+    }>('/api/social/gift', {method: 'POST', body: JSON.stringify(payload)}, token);
+
+    backgroundPushSocialState(res.state);
+    if (res.giftRecord) {
+      void appendGiftToCloudMailbox(res.giftRecord).catch(() => {});
+    }
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudSendGiftAction(activeCloudSyncMember, latestSocialStateCache, payload);
+    }
+    throw err;
+  }
 }
 
 export async function buyShopItem(
   token: string | null,
   itemKey: string
 ): Promise<{message: string; state: SocialStatePayload}> {
-  const res = await apiRequest<{message: string; state: SocialStatePayload}>(
-    '/api/social/shop/buy',
-    {method: 'POST', body: JSON.stringify({itemKey})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudBuyShopItem(activeCloudSyncMember, latestSocialStateCache, itemKey);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/shop/buy',
+      {method: 'POST', body: JSON.stringify({itemKey})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudBuyShopItem(activeCloudSyncMember, latestSocialStateCache, itemKey);
+    }
+    throw err;
+  }
 }
 
 export async function equipShopItem(
   token: string | null,
   itemKey: string
 ): Promise<{state: SocialStatePayload}> {
-  const res = await apiRequest<{state: SocialStatePayload}>(
-    '/api/social/shop/equip',
-    {method: 'POST', body: JSON.stringify({itemKey})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudEquipShopItem(activeCloudSyncMember, latestSocialStateCache, itemKey);
+  }
+  try {
+    const res = await apiRequest<{state: SocialStatePayload}>(
+      '/api/social/shop/equip',
+      {method: 'POST', body: JSON.stringify({itemKey})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudEquipShopItem(activeCloudSyncMember, latestSocialStateCache, itemKey);
+    }
+    throw err;
+  }
 }
 
 export async function publishMomentPost(
@@ -908,50 +998,118 @@ export async function publishMomentPost(
   content: string,
   tag: string
 ): Promise<{state: SocialStatePayload}> {
-  const res = await apiRequest<{state: SocialStatePayload}>(
-    '/api/social/moments',
-    {method: 'POST', body: JSON.stringify({content, tag})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudPublishMomentPost(activeCloudSyncMember, latestSocialStateCache, content, tag);
+  }
+  try {
+    const res = await apiRequest<{state: SocialStatePayload}>(
+      '/api/social/moments',
+      {method: 'POST', body: JSON.stringify({content, tag})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudPublishMomentPost(activeCloudSyncMember, latestSocialStateCache, content, tag);
+    }
+    throw err;
+  }
 }
 
 export async function likeMomentPost(
   token: string | null,
   id: string
 ): Promise<{state: SocialStatePayload}> {
-  return apiRequest(
-    '/api/social/moments/like',
-    {method: 'POST', body: JSON.stringify({id})},
-    token
-  );
+  if (shouldUseCloudOnly(token)) {
+    return cloudLikeMomentPost(latestSocialStateCache, id);
+  }
+  try {
+    return await apiRequest(
+      '/api/social/moments/like',
+      {method: 'POST', body: JSON.stringify({id})},
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudLikeMomentPost(latestSocialStateCache, id);
+    }
+    throw err;
+  }
 }
 
 export async function claimTaskReward(
   token: string | null,
   taskKey: string
 ): Promise<{message: string; state: SocialStatePayload}> {
-  const res = await apiRequest<{message: string; state: SocialStatePayload}>(
-    '/api/social/tasks/claim',
-    {method: 'POST', body: JSON.stringify({taskKey})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudClaimTaskReward(activeCloudSyncMember, latestSocialStateCache, taskKey);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/tasks/claim',
+      {method: 'POST', body: JSON.stringify({taskKey})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudClaimTaskReward(activeCloudSyncMember, latestSocialStateCache, taskKey);
+    }
+    throw err;
+  }
 }
 
 export async function completeMiniGame(
   token: string | null,
   gameId: string
 ): Promise<{message: string; state: SocialStatePayload}> {
-  const res = await apiRequest<{message: string; state: SocialStatePayload}>(
-    '/api/social/game/complete',
-    {method: 'POST', body: JSON.stringify({gameId})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudCompleteMiniGame(activeCloudSyncMember, latestSocialStateCache, gameId);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/game/complete',
+      {method: 'POST', body: JSON.stringify({gameId})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudCompleteMiniGame(activeCloudSyncMember, latestSocialStateCache, gameId);
+    }
+    throw err;
+  }
+}
+
+export async function settleGameWager(
+  token: string | null,
+  payload: {
+    deltaCoins: number;
+    expGain?: number;
+    charmGain?: number;
+    reason?: string;
+  }
+): Promise<{message: string; state: SocialStatePayload}> {
+  if (shouldUseCloudOnly(token)) {
+    return cloudSettleGameWager(activeCloudSyncMember, latestSocialStateCache, payload);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/game/wager',
+      {method: 'POST', body: JSON.stringify(payload)},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudSettleGameWager(activeCloudSyncMember, latestSocialStateCache, payload);
+    }
+    throw err;
+  }
 }
 
 export async function sendChatMsg(
@@ -959,11 +1117,21 @@ export async function sendChatMsg(
   threadProfileId: string,
   body: string
 ): Promise<{state: SocialStatePayload}> {
-  return apiRequest(
-    '/api/social/chat',
-    {method: 'POST', body: JSON.stringify({threadProfileId, body})},
-    token
-  );
+  if (shouldUseCloudOnly(token)) {
+    return cloudSendChatMsg(activeCloudSyncMember, latestSocialStateCache, threadProfileId, body);
+  }
+  try {
+    return await apiRequest(
+      '/api/social/chat',
+      {method: 'POST', body: JSON.stringify({threadProfileId, body})},
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudSendChatMsg(activeCloudSyncMember, latestSocialStateCache, threadProfileId, body);
+    }
+    throw err;
+  }
 }
 
 export async function customizeSocialProfile(
@@ -981,13 +1149,23 @@ export async function customizeSocialProfile(
     showPlayShow?: boolean;
   }
 ): Promise<{message: string; state: SocialStatePayload}> {
-  const res = await apiRequest<{message: string; state: SocialStatePayload}>(
-    '/api/social/profile/customize',
-    {method: 'POST', body: JSON.stringify(payload)},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudCustomizeSocialProfile(activeCloudSyncMember, latestSocialStateCache, payload);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/profile/customize',
+      {method: 'POST', body: JSON.stringify(payload)},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudCustomizeSocialProfile(activeCloudSyncMember, latestSocialStateCache, payload);
+    }
+    throw err;
+  }
 }
 
 export async function placeBffBid(
@@ -995,13 +1173,23 @@ export async function placeBffBid(
   partnerName: string,
   bffLabel: string
 ): Promise<{message: string; state: SocialStatePayload}> {
-  const res = await apiRequest<{message: string; state: SocialStatePayload}>(
-    '/api/social/bff/bid',
-    {method: 'POST', body: JSON.stringify({partnerName, bffLabel})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudPlaceBffBid(activeCloudSyncMember, latestSocialStateCache, partnerName, bffLabel);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/bff/bid',
+      {method: 'POST', body: JSON.stringify({partnerName, bffLabel})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudPlaceBffBid(activeCloudSyncMember, latestSocialStateCache, partnerName, bffLabel);
+    }
+    throw err;
+  }
 }
 
 export async function claimDailyCheckin(token: string | null): Promise<{
@@ -1009,13 +1197,23 @@ export async function claimDailyCheckin(token: string | null): Promise<{
   message: string;
   state: SocialStatePayload;
 }> {
-  const res = await apiRequest<{
-    streak: number;
-    message: string;
-    state: SocialStatePayload;
-  }>('/api/social/checkin', {method: 'POST'}, token);
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudClaimDailyCheckin(activeCloudSyncMember, latestSocialStateCache);
+  }
+  try {
+    const res = await apiRequest<{
+      streak: number;
+      message: string;
+      state: SocialStatePayload;
+    }>('/api/social/checkin', {method: 'POST'}, token);
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudClaimDailyCheckin(activeCloudSyncMember, latestSocialStateCache);
+    }
+    throw err;
+  }
 }
 
 export async function claimDailyEnergyCheckin(token: string | null): Promise<{
@@ -1026,16 +1224,26 @@ export async function claimDailyEnergyCheckin(token: string | null): Promise<{
   message: string;
   state: SocialStatePayload;
 }> {
-  const res = await apiRequest<{
-    alreadyGranted: boolean;
-    energyGranted: number;
-    energyTotal: number;
-    streak: number;
-    message: string;
-    state: SocialStatePayload;
-  }>('/api/social/energy-checkin', {method: 'POST'}, token);
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudClaimDailyEnergyCheckin(activeCloudSyncMember, latestSocialStateCache);
+  }
+  try {
+    const res = await apiRequest<{
+      alreadyGranted: boolean;
+      energyGranted: number;
+      energyTotal: number;
+      streak: number;
+      message: string;
+      state: SocialStatePayload;
+    }>('/api/social/energy-checkin', {method: 'POST'}, token);
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudClaimDailyEnergyCheckin(activeCloudSyncMember, latestSocialStateCache);
+    }
+    throw err;
+  }
 }
 
 export async function saveRoomDecorLayout(
@@ -1043,19 +1251,39 @@ export async function saveRoomDecorLayout(
   lighting: RoomLightingPreset,
   items: RoomDecorPlacement[]
 ): Promise<{message: string; state: SocialStatePayload}> {
-  const res = await apiRequest<{message: string; state: SocialStatePayload}>(
-    '/api/social/room/save',
-    {method: 'POST', body: JSON.stringify({lighting, items})},
-    token
-  );
-  backgroundPushSocialState(res.state);
-  return res;
+  if (shouldUseCloudOnly(token)) {
+    return cloudSaveRoomDecorLayout(activeCloudSyncMember, latestSocialStateCache, lighting, items);
+  }
+  try {
+    const res = await apiRequest<{message: string; state: SocialStatePayload}>(
+      '/api/social/room/save',
+      {method: 'POST', body: JSON.stringify({lighting, items})},
+      token
+    );
+    backgroundPushSocialState(res.state);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudSaveRoomDecorLayout(activeCloudSyncMember, latestSocialStateCache, lighting, items);
+    }
+    throw err;
+  }
 }
 
 export async function fetchInviteSummary(
   token: string
 ): Promise<InviteSummaryPayload> {
-  return apiRequest('/api/social/invite/summary', {method: 'GET'}, token);
+  if (shouldUseCloudOnly(token) && activeCloudSyncMember) {
+    return cloudBuildInviteSummary(activeCloudSyncMember);
+  }
+  try {
+    return await apiRequest('/api/social/invite/summary', {method: 'GET'}, token);
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err) && activeCloudSyncMember) {
+      return cloudBuildInviteSummary(activeCloudSyncMember);
+    }
+    throw err;
+  }
 }
 
 export async function addFriendByIdentifier(
@@ -1072,6 +1300,9 @@ export async function addFriendByIdentifier(
   };
   state: SocialStatePayload;
 }> {
+  if (shouldUseCloudOnly(token)) {
+    return cloudAddFriendByIdentifier(activeCloudSyncMember, latestSocialStateCache, identifier);
+  }
   try {
     return await apiRequest(
       '/api/social/friends/add',
@@ -1079,6 +1310,9 @@ export async function addFriendByIdentifier(
       token
     );
   } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudAddFriendByIdentifier(activeCloudSyncMember, latestSocialStateCache, identifier);
+    }
     const cloudDir = await lookupCloudDirectoryByIdentifier(identifier).catch(() => null);
     if (!cloudDir) throw err;
     return apiRequest(
@@ -1102,11 +1336,29 @@ function buildControlHeaders(controlToken: string): HeadersInit {
 }
 
 export async function fetchPlatformConfig(): Promise<PlatformConfigPayload> {
-  return apiRequest('/api/platform/config', {method: 'GET'});
+  try {
+    return await apiRequest('/api/platform/config', {method: 'GET'});
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return buildDefaultPlatformConfig();
+    }
+    throw err;
+  }
 }
 
 export async function fetchArenaStats(): Promise<ArenaStatsPayload> {
-  return apiRequest('/api/arena/stats', {method: 'GET'});
+  try {
+    return await apiRequest('/api/arena/stats', {method: 'GET'});
+  } catch {
+    return {
+      onlinePlayers: 1,
+      activeShards: 1,
+      maxShardSize: 60,
+      targetCapacity: 1000,
+      status: 'operational',
+      uptimeSeconds: 1,
+    };
+  }
 }
 
 export async function unlockAdminControl(
@@ -1356,7 +1608,14 @@ export async function updateAdminProfileById(
 }
 
 export async function fetchPlaylistTracks(): Promise<{tracks: SongTrackRecord[]}> {
-  return apiRequest('/api/music/playlist', {method: 'GET'});
+  try {
+    return await apiRequest('/api/music/playlist', {method: 'GET'});
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return {tracks: buildDefaultPlaylistTracks()};
+    }
+    throw err;
+  }
 }
 
 export async function addPlaylistTrack(
@@ -1396,7 +1655,14 @@ export async function deletePlaylistTrack(
 }
 
 export async function fetchHomePromoSlides(): Promise<{slides: HomePromoSlide[]}> {
-  return apiRequest('/api/platform/promo-slides', {method: 'GET'});
+  try {
+    return await apiRequest('/api/platform/promo-slides', {method: 'GET'});
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return {slides: []};
+    }
+    throw err;
+  }
 }
 
 export async function saveAdminHomePromoSlides(
@@ -1416,7 +1682,14 @@ export async function saveAdminHomePromoSlides(
 }
 
 export async function fetchPlatformLegalInfo(): Promise<PlatformLegalConfig> {
-  return apiRequest('/api/platform/legal-info', {method: 'GET'});
+  try {
+    return await apiRequest('/api/platform/legal-info', {method: 'GET'});
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return buildDefaultLegalConfig();
+    }
+    throw err;
+  }
 }
 
 export async function updateAdminLegalInfo(
@@ -1441,10 +1714,27 @@ export async function submitContactMessage(payload: {
   subject: string;
   message: string;
 }): Promise<{message: string; entry: ContactMessageRecord}> {
-  return apiRequest('/api/support/contact', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  try {
+    return await apiRequest('/api/support/contact', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return {
+        message: 'Message recorded! For urgent queries reach out via qfxppp@gmail.com or Telegram @rainakshworld.',
+        entry: {
+          id: `msg_${Date.now()}`,
+          senderName: payload.senderName,
+          senderEmail: payload.senderEmail,
+          subject: payload.subject,
+          message: payload.message,
+          createdAt: new Date().toISOString(),
+        },
+      };
+    }
+    throw err;
+  }
 }
 
 export async function fetchAdminContactMessages(
@@ -1456,7 +1746,18 @@ export async function fetchAdminContactMessages(
 export async function fetchTypingState(
   token: string | null
 ): Promise<TypingStatePayload> {
-  return apiRequest('/api/typing/state', {method: 'GET'}, token);
+  const profileId = activeCloudSyncMember ? `prof_${activeCloudSyncMember.uid}` : 'guest';
+  if (shouldUseCloudOnly(token)) {
+    return loadLocalTypingState(profileId);
+  }
+  try {
+    return await apiRequest('/api/typing/state', {method: 'GET'}, token);
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return loadLocalTypingState(profileId);
+    }
+    throw err;
+  }
 }
 
 export async function completeTypingSession(
@@ -1479,22 +1780,106 @@ export async function completeTypingSession(
   typingState: TypingStatePayload;
   socialState: SocialStatePayload;
 }> {
-  const res = await apiRequest<{
-    coinReward: number;
-    expReward: number;
-    message: string;
-    typingState: TypingStatePayload;
-    socialState: SocialStatePayload;
-  }>(
-    '/api/typing/complete',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    token
-  );
-  backgroundPushSocialState(res.socialState);
-  return res;
+  const runCloudTypingComplete = async () => {
+    const profileId = activeCloudSyncMember ? `prof_${activeCloudSyncMember.uid}` : 'guest';
+    const currentTyping = loadLocalTypingState(profileId);
+    const existingLesson = currentTyping.lessons.find((l) => l.lessonId === payload.lessonId);
+    const updatedLessons = existingLesson
+      ? currentTyping.lessons.map((l) =>
+          l.lessonId === payload.lessonId
+            ? {
+                ...l,
+                bestWpm: Math.max(l.bestWpm, payload.wpm),
+                bestAccuracy: Math.max(l.bestAccuracy, payload.accuracy),
+                stars: Math.max(l.stars, payload.stars),
+                bestScore: Math.max(l.bestScore, payload.score),
+                attempts: l.attempts + 1,
+                lastPlayedAt: new Date().toISOString(),
+              }
+            : l
+        )
+      : [
+          ...currentTyping.lessons,
+          {
+            lessonId: payload.lessonId,
+            bestWpm: payload.wpm,
+            bestAccuracy: payload.accuracy,
+            stars: payload.stars,
+            bestScore: payload.score,
+            attempts: 1,
+            lastPlayedAt: new Date().toISOString(),
+          },
+        ];
+
+    const totalSessions = currentTyping.totalSessions + 1;
+    const totalSecondsPracticed =
+      currentTyping.totalSecondsPracticed + Math.max(1, payload.durationSeconds);
+    const recentHistory = [
+      {
+        label: payload.label,
+        wpm: payload.wpm,
+        accuracy: payload.accuracy,
+        stars: payload.stars,
+      },
+      ...currentTyping.recentHistory,
+    ].slice(0, 12);
+
+    const nextTyping: TypingStatePayload = {
+      ...currentTyping,
+      lessons: updatedLessons,
+      totalStars: updatedLessons.reduce((acc, l) => acc + l.stars, 0),
+      avgWpm: Math.round(
+        recentHistory.reduce((acc, h) => acc + h.wpm, 0) / Math.max(1, recentHistory.length)
+      ),
+      bestWpm: Math.max(currentTyping.bestWpm, payload.wpm),
+      avgAccuracy: Math.round(
+        recentHistory.reduce((acc, h) => acc + h.accuracy, 0) / Math.max(1, recentHistory.length)
+      ),
+      totalSessions,
+      totalSecondsPracticed,
+      recentHistory,
+    };
+    saveLocalTypingState(profileId, nextTyping);
+    const gameDone = await cloudCompleteMiniGame(
+      activeCloudSyncMember,
+      latestSocialStateCache,
+      'typing_drill'
+    );
+    return {
+      coinReward: 35,
+      expReward: 50,
+      message: `Typing drill saved! ${payload.wpm} WPM · ${payload.accuracy}%`,
+      typingState: nextTyping,
+      socialState: gameDone.state,
+    };
+  };
+
+  if (shouldUseCloudOnly(token)) {
+    return runCloudTypingComplete();
+  }
+  try {
+    const res = await apiRequest<{
+      coinReward: number;
+      expReward: number;
+      message: string;
+      typingState: TypingStatePayload;
+      socialState: SocialStatePayload;
+    }>(
+      '/api/typing/complete',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token
+    );
+    backgroundPushSocialState(res.socialState);
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return runCloudTypingComplete();
+    }
+    throw err;
+  }
 }
 
 export async function createTypingCustomDrill(
@@ -1502,14 +1887,42 @@ export async function createTypingCustomDrill(
   title: string,
   text: string
 ): Promise<{message: string; typingState: TypingStatePayload}> {
-  return apiRequest(
-    '/api/typing/custom-drill',
-    {
-      method: 'POST',
-      body: JSON.stringify({title, text}),
-    },
-    token
-  );
+  const runCloudCustomDrill = () => {
+    const profileId = activeCloudSyncMember ? `prof_${activeCloudSyncMember.uid}` : 'guest';
+    const current = loadLocalTypingState(profileId);
+    const next: TypingStatePayload = {
+      ...current,
+      customDrills: [
+        {
+          id: `drill_${Date.now()}`,
+          title: title.trim() || 'Custom Drill',
+          text: text.trim(),
+          createdAt: new Date().toISOString(),
+        },
+        ...current.customDrills,
+      ].slice(0, 20),
+    };
+    saveLocalTypingState(profileId, next);
+    return {message: 'Custom drill saved!', typingState: next};
+  };
+  if (shouldUseCloudOnly(token)) {
+    return runCloudCustomDrill();
+  }
+  try {
+    return await apiRequest(
+      '/api/typing/custom-drill',
+      {
+        method: 'POST',
+        body: JSON.stringify({title, text}),
+      },
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return runCloudCustomDrill();
+    }
+    throw err;
+  }
 }
 
 // =========================================================================

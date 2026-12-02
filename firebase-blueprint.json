@@ -703,6 +703,170 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "PublicPlayerCard": {
+      "title": "PublicPlayerCard",
+      "description": "Zero-PII public roster card for real registered players (no demo users), supporting live directory, rankings, friend invites, and multiplayer matchmaking.",
+      "type": "object",
+      "properties": {
+        "profileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customUserId": { "type": "string", "minLength": 5, "maxLength": 16, "pattern": "^[A-Z0-9]{5,16}$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 20, "pattern": "^[a-zA-Z0-9]{3,20}$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "numericId": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "badge": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "level": { "type": "integer" },
+        "charm": { "type": "integer" },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 200000 },
+        "onlineStatus": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "signature": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "equippedFrame": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "profileId",
+        "customUserId",
+        "username",
+        "displayName",
+        "numericId",
+        "badge",
+        "level",
+        "charm",
+        "avatarUrl",
+        "onlineStatus",
+        "signature",
+        "equippedFrame",
+        "updatedAt"
+      ]
+    },
+    "LiveParticipant": {
+      "title": "LiveParticipant",
+      "description": "Live room presence, voice mic state, and 3D avatar coordinates for real players in a room.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "profileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "badge": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "level": { "type": "integer" },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 200000 },
+        "roomKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "micActive": { "type": "boolean" },
+        "isSpeaking": { "type": "boolean" },
+        "audioLevel": { "type": "integer" },
+        "x": { "type": "number" },
+        "z": { "type": "number" },
+        "rotationY": { "type": "number" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "lastSeenMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "clientId", "profileId", "name", "badge", "level", "avatarUrl",
+        "roomKey", "micActive", "isSpeaking", "audioLevel", "x", "z",
+        "rotationY", "action", "lastSeenMs", "updatedAt"
+      ]
+    },
+    "LiveRoomMessage": {
+      "title": "LiveRoomMessage",
+      "description": "Real-time voice room or 3D studio chat broadcast message.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["chat", "gift", "system"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomKey", "senderProfileId", "senderName", "kind", "text", "createdAt"]
+    },
+    "LiveRtcSignal": {
+      "title": "LiveRtcSignal",
+      "description": "WebRTC peer-to-peer audio offer, answer, and ICE signaling envelope routed to a specific participant clientId.",
+      "type": "object",
+      "properties": {
+        "signalId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromClientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "toClientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["offer", "answer", "ice"] },
+        "payloadJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["signalId", "roomKey", "fromClientId", "fromProfileId", "fromName", "toClientId", "kind", "payloadJson", "createdAt"]
+    },
+    "DirectChatMessage": {
+      "title": "DirectChatMessage",
+      "description": "Real-time 1-to-1 private chat message between two real players inside a deterministic SHA-256 threadKey.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "senderProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "recipientProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "body": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "isGiftNote": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "threadKey", "senderProfileId", "senderName", "recipientProfileId", "body", "isGiftNote", "createdAt"]
+    },
+    "DirectInboxEntry": {
+      "title": "DirectInboxEntry",
+      "description": "Private inbox conversation preview keyed under SHA-256 hash of owner profileId.",
+      "type": "object",
+      "properties": {
+        "peerProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "peerName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "peerAvatarUrl": { "type": "string", "minLength": 0, "maxLength": 200000 },
+        "lastMessage": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "threadKey": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["peerProfileId", "peerName", "peerAvatarUrl", "lastMessage", "threadKey", "updatedAt"]
+    },
+    "GameLobby": {
+      "title": "GameLobby",
+      "description": "Synchronized live multiplayer game room supporting room codes, turn/move/draw/vote sync, and in-game chat across real players.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string", "minLength": 4, "maxLength": 10, "pattern": "^[A-Z0-9]{4,10}$" },
+        "gameId": { "type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[a-z0-9_]+$" },
+        "gameTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "hostProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hostName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["waiting", "playing", "finished"] },
+        "playersJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "stateJson": { "type": "string", "minLength": 2, "maxLength": 32000 },
+        "chatJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "version": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode", "gameId", "gameTitle", "hostProfileId", "hostName",
+        "status", "playersJson", "stateJson", "chatJson", "version",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CommunityMoment": {
+      "title": "CommunityMoment",
+      "description": "Real player community feed post synced across all deployments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorProfileId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "content": { "type": "string", "minLength": 3, "maxLength": 280 },
+        "likes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorProfileId", "authorName", "tag", "content", "likes", "createdAt"]
     }
   },
   "firestore": {
@@ -749,6 +913,38 @@
     "/cloudDirectory/{lookupHash}": {
       "schema": { "$ref": "#/entities/CloudDirectoryCard" },
       "description": "Zero-PII public player lookup card for cross-deployment friend adding and gifting."
+    },
+    "/publicPlayers/{profileId}": {
+      "schema": { "$ref": "#/entities/PublicPlayerCard" },
+      "description": "Zero-PII real registered player roster for directory, rankings, and multiplayer invites."
+    },
+    "/liveRooms/{roomId}/participants/{clientId}": {
+      "schema": { "$ref": "#/entities/LiveParticipant" },
+      "description": "Live voice room and 3D arena player presence and microphone status."
+    },
+    "/liveRooms/{roomId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/LiveRoomMessage" },
+      "description": "Live room chat messages broadcast inside a voice or 3D room."
+    },
+    "/liveRooms/{roomId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/LiveRtcSignal" },
+      "description": "WebRTC peer-to-peer voice chat signaling messages."
+    },
+    "/directThreads/{threadKey}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectChatMessage" },
+      "description": "Direct real-player chat messages inside SHA-256 pair thread."
+    },
+    "/directInbox/{inboxKey}/threads/{peerProfileId}": {
+      "schema": { "$ref": "#/entities/DirectInboxEntry" },
+      "description": "Direct chat inbox preview list keyed by SHA-256 hash of recipient profileId."
+    },
+    "/gameLobbies/{roomCode}": {
+      "schema": { "$ref": "#/entities/GameLobby" },
+      "description": "Real-time multiplayer game lobby state synchronized across real players."
+    },
+    "/communityMoments/{momentId}": {
+      "schema": { "$ref": "#/entities/CommunityMoment" },
+      "description": "Real player community Moments feed synced across deployments."
     }
   }
 }

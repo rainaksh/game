@@ -47,9 +47,10 @@ export function HomePromoPopupModal({
 
   const current = activeSlides[index % activeSlides.length];
   const resolvedImageUrl = current.imageUrl
-    .replace('/src/assets/images/hero_rainaksh_arena_1795788443058.jpg', '/images/hero-world-hub.jpg')
-    .replace('/src/assets/images/card_3d_studio_1795788443701.jpg', '/images/card-3d-studio.jpg')
-    .replace('/src/assets/images/card_typing_academy_1795788444238.jpg', '/images/card-typing-academy.jpg');
+    .replace('/src/assets/images/hero_rainaksh_arena_1795788443058.jpg', './images/hero-world-hub.jpg')
+    .replace('/src/assets/images/card_3d_studio_1795788443701.jpg', './images/card-3d-studio.jpg')
+    .replace('/src/assets/images/card_typing_academy_1795788444238.jpg', './images/card-typing-academy.jpg')
+    .replace(/^\/images\//, './images/');
   const measured = naturalDims[current.slotIndex];
   const imgW = Math.max(220, measured?.w || current.width || 680);
   const imgH = Math.max(180, measured?.h || current.height || 480);

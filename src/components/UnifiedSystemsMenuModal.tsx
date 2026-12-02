@@ -533,25 +533,27 @@ export function UnifiedSystemsMenuModal({
         {/* Footer Quick Profiles & Logout */}
         <div className="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
+            {socialState?.activeProfile && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenProfileId(socialState.activeProfile.profileId);
+                }}
+                className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:border-[#2874F0] text-slate-700 cursor-pointer"
+              >
+                My Profile ({socialState.activeProfile.name})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
                 onClose();
-                onOpenProfileId('prof_dev');
+                onNavigate('ranking');
               }}
               className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:border-[#2874F0] text-slate-700 cursor-pointer"
             >
-              ✧D e v✧ Profile
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenProfileId('prof_heart');
-              }}
-              className="px-3 py-1.5 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:border-[#2874F0] text-slate-700 cursor-pointer"
-            >
-              Heart❤️ Profile
+              Real Players Ranking
             </button>
           </div>
 

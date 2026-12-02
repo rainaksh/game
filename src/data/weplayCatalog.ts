@@ -176,12 +176,13 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   },
   {
     id: 'ludo',
-    title: 'Ludo',
+    title: 'Ludo Live 4P',
     category: 'explore',
-    playersOnline: 'Board Classic',
-    expReward: 40,
-    coinReward: 30,
-    description: 'Roll the dice, capture opponent tokens, and race home.',
+    tag: 'Live 4P',
+    playersOnline: '4P Board · Voice & Coins',
+    expReward: 50,
+    coinReward: 35,
+    description: '4 real players battle live on the 15x15 Ludo board with Voice Chat, Table Gifts & Free or Coin Wagers.',
   },
   {
     id: 'guess_my_drawing',
@@ -483,7 +484,7 @@ export const TASK_CATALOG: TaskItem[] = [
   {key: 'growth_first_attempt', group: 'Growth', title: 'First Attempt & New Challenger', progressText: 'Unlocked', activenessGain: 0, rewardText: '+200 Orange Coins · +80 EXP', coinReward: 200, goldReward: 0, expReward: 80},
 
   // Family Tasks
-  {key: 'family_gacha_expert', group: 'Family', title: 'Gacha Expert (Family Activity)', progressText: 'SHADOW-UNIT', activenessGain: 30, rewardText: '+40 Blue Coins · +120 EXP', coinReward: 40, goldReward: 0, expReward: 120},
+  {key: 'family_gacha_expert', group: 'Family', title: 'Gacha Expert (Family Activity)', progressText: 'RAINAKSH SQUAD', activenessGain: 30, rewardText: '+40 Blue Coins · +120 EXP', coinReward: 40, goldReward: 0, expReward: 120},
   {key: 'family_send_gifts', group: 'Family', title: 'Send Gifts in Family Group', progressText: 'Ready', activenessGain: 35, rewardText: '+50 Blue Coins · +200 Gold', coinReward: 50, goldReward: 200, expReward: 90, goView: 'chats'},
   {key: 'family_love_hope', group: 'Family', title: 'Love Family & Family Hope', progressText: 'Active Member', activenessGain: 35, rewardText: '+60 Blue Coins · +100 EXP', coinReward: 60, goldReward: 0, expReward: 100},
 ];

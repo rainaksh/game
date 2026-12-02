@@ -602,6 +602,323 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidSha256(lookupHash);
     }
 
+    function isValidRoomCode(code) {
+      return code is string && code.size() >= 4 && code.size() <= 10 && code.matches('^[A-Z0-9]{4,10}$');
+    }
+
+    function isValidPublicPlayerSchema(data) {
+      return data.keys().hasAll([
+          'profileId', 'customUserId', 'username', 'displayName', 'numericId',
+          'badge', 'level', 'charm', 'avatarUrl', 'onlineStatus', 'signature',
+          'equippedFrame', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'profileId', 'customUserId', 'username', 'displayName', 'numericId',
+          'badge', 'level', 'charm', 'avatarUrl', 'onlineStatus', 'signature',
+          'equippedFrame', 'updatedAt'
+        ])
+        && isValidId(data.profileId)
+        && isValidCustomUserId(data.customUserId)
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.numericId is string && data.numericId.size() >= 4 && data.numericId.size() <= 24
+        && data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.charm is int && data.charm >= 0 && data.charm <= 99999999
+        && data.avatarUrl is string && data.avatarUrl.size() <= 200000
+        && data.onlineStatus is string && data.onlineStatus.size() >= 1 && data.onlineStatus.size() <= 40
+        && data.signature is string && data.signature.size() <= 240
+        && data.equippedFrame is string && data.equippedFrame.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveParticipantSchema(data) {
+      return data.keys().hasAll([
+          'clientId', 'profileId', 'name', 'badge', 'level', 'avatarUrl',
+          'roomKey', 'micActive', 'isSpeaking', 'audioLevel', 'x', 'z',
+          'rotationY', 'action', 'lastSeenMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'clientId', 'profileId', 'name', 'badge', 'level', 'avatarUrl',
+          'roomKey', 'micActive', 'isSpeaking', 'audioLevel', 'x', 'z',
+          'rotationY', 'action', 'lastSeenMs', 'updatedAt'
+        ])
+        && isValidId(data.clientId)
+        && isValidId(data.profileId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.avatarUrl is string && data.avatarUrl.size() <= 200000
+        && isValidId(data.roomKey)
+        && data.micActive is bool
+        && data.isSpeaking is bool
+        && data.audioLevel is int && data.audioLevel >= 0 && data.audioLevel <= 100
+        && data.x is number && data.x >= -10 && data.x <= 10
+        && data.z is number && data.z >= -10 && data.z <= 10
+        && data.rotationY is number
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 24
+        && data.lastSeenMs is int && data.lastSeenMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLiveRoomMsgSchema(data) {
+      return data.keys().hasAll([
+          'id', 'roomKey', 'senderProfileId', 'senderName', 'kind', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomKey', 'senderProfileId', 'senderName', 'kind', 'text', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomKey)
+        && isValidId(data.senderProfileId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && data.kind in ['chat', 'gift', 'system']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLiveRtcSignalSchema(data) {
+      return data.keys().hasAll([
+          'signalId', 'roomKey', 'fromClientId', 'fromProfileId', 'fromName',
+          'toClientId', 'kind', 'payloadJson', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'signalId', 'roomKey', 'fromClientId', 'fromProfileId', 'fromName',
+          'toClientId', 'kind', 'payloadJson', 'createdAt'
+        ])
+        && isValidId(data.signalId)
+        && isValidId(data.roomKey)
+        && isValidId(data.fromClientId)
+        && isValidId(data.fromProfileId)
+        && data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 60
+        && isValidId(data.toClientId)
+        && data.kind in ['offer', 'answer', 'ice']
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 16000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectMsgSchema(data) {
+      return data.keys().hasAll([
+          'id', 'threadKey', 'senderProfileId', 'senderName',
+          'recipientProfileId', 'body', 'isGiftNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'threadKey', 'senderProfileId', 'senderName',
+          'recipientProfileId', 'body', 'isGiftNote', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidSha256(data.threadKey)
+        && isValidId(data.senderProfileId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && isValidId(data.recipientProfileId)
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 400
+        && data.isGiftNote is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectInboxSchema(data) {
+      return data.keys().hasAll([
+          'peerProfileId', 'peerName', 'peerAvatarUrl', 'lastMessage', 'threadKey', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'peerProfileId', 'peerName', 'peerAvatarUrl', 'lastMessage', 'threadKey', 'updatedAt'
+        ])
+        && isValidId(data.peerProfileId)
+        && data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 60
+        && data.peerAvatarUrl is string && data.peerAvatarUrl.size() <= 200000
+        && data.lastMessage is string && data.lastMessage.size() >= 1 && data.lastMessage.size() <= 120
+        && isValidSha256(data.threadKey)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameLobbySchema(data) {
+      return data.keys().hasAll([
+          'roomCode', 'gameId', 'gameTitle', 'hostProfileId', 'hostName',
+          'status', 'playersJson', 'stateJson', 'chatJson', 'version',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomCode', 'gameId', 'gameTitle', 'hostProfileId', 'hostName',
+          'status', 'playersJson', 'stateJson', 'chatJson', 'version',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidRoomCode(data.roomCode)
+        && data.gameId is string && data.gameId.size() >= 2 && data.gameId.size() <= 60 && data.gameId.matches('^[a-z0-9_]+$')
+        && data.gameTitle is string && data.gameTitle.size() >= 2 && data.gameTitle.size() <= 80
+        && isValidId(data.hostProfileId)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60
+        && data.status in ['waiting', 'playing', 'finished']
+        && data.playersJson is string && data.playersJson.size() >= 2 && data.playersJson.size() <= 16000
+        && data.stateJson is string && data.stateJson.size() >= 2 && data.stateJson.size() <= 32000
+        && data.chatJson is string && data.chatJson.size() >= 2 && data.chatJson.size() <= 16000
+        && data.version is int && data.version >= 1
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityMomentSchema(data) {
+      return data.keys().hasAll([
+          'id', 'authorProfileId', 'authorName', 'tag', 'content', 'likes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorProfileId', 'authorName', 'tag', 'content', 'likes', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorProfileId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.tag is string && data.tag.size() >= 1 && data.tag.size() <= 40
+        && data.content is string && data.content.size() >= 3 && data.content.size() <= 280
+        && data.likes is int && data.likes >= 1 && data.likes <= 9999999
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: publicPlayers (Zero-PII Real Registered Players Roster) ---
+    match /publicPlayers/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isValidId(profileId)
+        && isValidPublicPlayerSchema(incoming())
+        && incoming().profileId == profileId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(profileId)
+        && isValidPublicPlayerSchema(incoming())
+        && incoming().profileId == existing().profileId
+        && incoming().customUserId == existing().customUserId
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(profileId);
+    }
+
+    // --- Collection: liveRooms (Real-Time Voice Rooms, 3D Presence & WebRTC Signaling) ---
+    match /liveRooms/{roomId}/participants/{clientId} {
+      allow get: if isValidId(roomId) && isValidId(clientId);
+      allow list: if isValidId(roomId) && request.query.limit != null && request.query.limit <= 60;
+
+      allow create: if isValidId(roomId)
+        && isValidId(clientId)
+        && isValidLiveParticipantSchema(incoming())
+        && incoming().clientId == clientId
+        && incoming().roomKey == roomId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(roomId)
+        && isValidId(clientId)
+        && isValidLiveParticipantSchema(incoming())
+        && incoming().clientId == existing().clientId
+        && incoming().roomKey == existing().roomKey
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(roomId) && isValidId(clientId);
+    }
+
+    match /liveRooms/{roomId}/messages/{msgId} {
+      allow get: if isValidId(roomId) && isValidId(msgId);
+      allow list: if isValidId(roomId) && request.query.limit != null && request.query.limit <= 80;
+
+      allow create: if isValidId(roomId)
+        && isValidId(msgId)
+        && isValidLiveRoomMsgSchema(incoming())
+        && incoming().id == msgId
+        && incoming().roomKey == roomId
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(roomId) && isValidId(msgId);
+    }
+
+    match /liveRooms/{roomId}/signals/{signalId} {
+      allow get: if isValidId(roomId) && isValidId(signalId);
+      allow list: if isValidId(roomId) && request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isValidId(roomId)
+        && isValidId(signalId)
+        && isValidLiveRtcSignalSchema(incoming())
+        && incoming().signalId == signalId
+        && incoming().roomKey == roomId
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(roomId) && isValidId(signalId);
+    }
+
+    // --- Collection: directThreads (SHA-256 Pair-Keyed Real-Time Player Chat) ---
+    match /directThreads/{threadKey}/messages/{msgId} {
+      allow get: if isValidSha256(threadKey) && isValidId(msgId);
+      allow list: if isValidSha256(threadKey) && request.query.limit != null && request.query.limit <= 100;
+
+      allow create: if isValidSha256(threadKey)
+        && isValidId(msgId)
+        && isValidDirectMsgSchema(incoming())
+        && incoming().id == msgId
+        && incoming().threadKey == threadKey
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidSha256(threadKey) && isValidId(msgId);
+    }
+
+    // --- Collection: directInbox (SHA-256 Profile-Hashed Recent Conversations) ---
+    match /directInbox/{inboxKey}/threads/{peerProfileId} {
+      allow get: if isValidSha256(inboxKey) && isValidId(peerProfileId);
+      allow list: if isValidSha256(inboxKey) && request.query.limit != null && request.query.limit <= 60;
+
+      allow create, update: if isValidSha256(inboxKey)
+        && isValidId(peerProfileId)
+        && isValidDirectInboxSchema(incoming())
+        && incoming().peerProfileId == peerProfileId
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidSha256(inboxKey) && isValidId(peerProfileId);
+    }
+
+    // --- Collection: gameLobbies (Live Synchronized Multiplayer Game Rooms) ---
+    match /gameLobbies/{roomCode} {
+      allow get: if isValidRoomCode(roomCode);
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+
+      allow create: if isValidRoomCode(roomCode)
+        && isValidGameLobbySchema(incoming())
+        && incoming().roomCode == roomCode
+        && incoming().version == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidRoomCode(roomCode)
+        && isValidGameLobbySchema(incoming())
+        && incoming().roomCode == existing().roomCode
+        && incoming().gameId == existing().gameId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().version >= existing().version;
+
+      allow delete: if isValidRoomCode(roomCode);
+    }
+
+    // --- Collection: communityMoments (Real Player Moments Feed) ---
+    match /communityMoments/{momentId} {
+      allow get: if isValidId(momentId);
+      allow list: if request.query.limit != null && request.query.limit <= 60;
+
+      allow create: if isValidId(momentId)
+        && isValidCommunityMomentSchema(incoming())
+        && incoming().id == momentId
+        && incoming().likes == 1
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(momentId)
+        && isValidCommunityMomentSchema(incoming())
+        && incoming().id == existing().id
+        && incoming().authorProfileId == existing().authorProfileId
+        && incoming().content == existing().content
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['likes'])
+        && incoming().likes == existing().likes + 1;
+
+      allow delete: if isAdmin() && isValidId(momentId);
+    }
+
     // --- Collection: platformMeta (Non-PII Health Probe) ---
     match /platformMeta/{docId} {
       allow get: if docId == 'health';

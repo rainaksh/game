@@ -1043,31 +1043,30 @@ export function ProfileView({
                   Recent gifts
                 </h2>
                 <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl">
-                  {(receivedLogs.length > 0
-                    ? receivedLogs.slice(0, 4)
-                    : [
-                        {id: 'nr1', senderName: 'Linda', giftName: 'Crown Ring', quantity: 1, createdAt: new Date().toISOString()},
-                        {id: 'nr2', senderName: 'Heart❤️', giftName: 'Diamond', quantity: 5, createdAt: new Date().toISOString()},
-                        {id: 'nr3', senderName: '✧D e v✧', giftName: 'Roses', quantity: 12, createdAt: new Date().toISOString()},
-                      ]
-                  ).map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="p-3 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-900">
-                          {entry.senderName}
-                        </span>
-                        <span className="text-slate-500 ml-2 font-mono">
-                          {new Date(entry.createdAt).toLocaleDateString()}
+                  {receivedLogs.length > 0 ? (
+                    receivedLogs.slice(0, 4).map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="p-3 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-900">
+                            {entry.senderName}
+                          </span>
+                          <span className="text-slate-500 ml-2 font-mono">
+                            {new Date(entry.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <span className="font-semibold text-[#FB641B]">
+                          {entry.quantity}x {entry.giftName}
                         </span>
                       </div>
-                      <span className="font-semibold text-[#FB641B]">
-                        {entry.quantity}x {entry.giftName}
-                      </span>
+                    ))
+                  ) : (
+                    <div className="p-4 text-xs text-slate-500 text-center">
+                      No gifts received yet. Send or receive real gifts to light up this wall!
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
             </div>
@@ -1154,10 +1153,8 @@ export function ProfileView({
                   l.giftKey === g.key &&
                   !l.isPrivate
               );
-              const lit = matchingLogs.length > 0 || idx < 12;
-              const topSender =
-                matchingLogs[0]?.senderName ||
-                (idx < 12 ? profile.guardLeaders[0]?.name || 'Heart❤️' : null);
+              const lit = matchingLogs.length > 0;
+              const topSender = matchingLogs[0]?.senderName || null;
 
               return (
                 <button

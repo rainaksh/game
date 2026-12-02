@@ -24,3 +24,6 @@
 10. **Pre-Read Notification Tampering**: Creating `/adminNotifications/{id}` with `isRead: true` -> DENIED (`incoming().isRead == false`).
 11. **Vault Enumeration Attack**: Calling `getDocs(collection(db, 'cloudVault'))` -> DENIED (`allow list: if false`).
 12. **Audit Log Tampering**: Non-admin creates/reads `/auditLogs/{id}` or admin tries to `update`/`delete` an existing audit log -> DENIED.
+13. **Unbounded Public List Query**: Listing `/publicPlayers`, `/gameLobbies`, `/communityMoments`, `/liveRooms/*/participants`, `/liveRooms/*/messages`, `/liveRooms/*/signals`, or `/directThreads/*/messages` without an explicit `limit(...)` or exceeding cap -> DENIED (`request.query.limit != null && request.query.limit <= ...`).
+14. **Direct Chat / Inbox Enumeration**: Listing `/directThreads` root or `/directInbox` root -> DENIED; only exact SHA-256 thread/inbox subcollections are queryable with schema-validated payloads.
+

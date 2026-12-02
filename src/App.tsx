@@ -26,6 +26,7 @@ import {
   saveWallpaperSettings,
 } from './components/LiveWallpaper.tsx';
 import {LoginPortal} from './components/LoginPortal.tsx';
+import {MultiplayerLudoModal} from './components/MultiplayerLudoModal.tsx';
 import {InfoSectionTab, PlatformInfoModal} from './components/PlatformInfoModal.tsx';
 import {PopupDialog} from './components/PopupDialog.tsx';
 import type {ProfileTab} from './components/ProfileView.tsx';
@@ -86,6 +87,11 @@ import {
   subscribeCloudGiftMailbox,
   subscribeCloudProfileSnapshot,
 } from './services/cloudFormService.ts';
+import {
+  subscribeCommunityMoments,
+  subscribePublicPlayers,
+  syncPublicPlayerCard,
+} from './services/cloudRealtimeService.ts';
 import {
   ApiHttpError,
   buildCloudSocialStateForMember,
@@ -185,7 +191,7 @@ export function App() {
   const [menuGameResultMsg, setMenuGameResultMsg] = useState<string | null>(null);
 
   const [socialState, setSocialState] = useState<SocialStatePayload | null>(null);
-  const [inspectedProfileId, setInspectedProfileId] = useState<string>('prof_dev');
+  const [inspectedProfileId, setInspectedProfileId] = useState<string>('');
   const [profileInitialTab, setProfileInitialTab] = useState<ProfileTab>('moments');
   const [giftTarget, setGiftTarget] = useState<SocialProfile | null>(null);
   const [shopInitialTab, setShopInitialTab] =
@@ -271,19 +277,20 @@ export function App() {
         setActiveCloudSyncMember(memberForSync);
       }
       let payload = await fetchSocialState(tok, memberForSync);
-      if (
-        memberForSync &&
-        payload?.activeProfile?.profileId === 'prof_guest'
-      ) {
+      if (memberForSync && !payload?.activeProfile?.memberUid) {
         payload = await buildCloudSocialStateForMember(memberForSync);
       }
       setSocialState(payload);
+      if (memberForSync && payload?.activeProfile?.memberUid) {
+        void syncPublicPlayerCard(payload.activeProfile, memberForSync);
+      }
 
       if (memberForSync && !tok.startsWith('cloud:')) {
         try {
           const cloudSynced = await syncSocialStateWithCloud(tok, memberForSync);
           if (cloudSynced) {
             setSocialState(cloudSynced.state);
+            void syncPublicPlayerCard(cloudSynced.state.activeProfile, memberForSync);
             if (cloudSynced.newlyReceivedGifts.length > 0) {
               const newest = cloudSynced.newlyReceivedGifts[0];
               setLiveGiftToast({
@@ -307,7 +314,7 @@ export function App() {
               soundService.playReward();
               void pushCloudProfileState(memberForSync, cloudSynced.state).catch(() => {});
             }
-          } else if (payload.activeProfile.profileId !== 'prof_guest') {
+          } else if (payload.activeProfile.memberUid) {
             void pushCloudProfileState(memberForSync, payload).catch(() => {});
           }
         } catch {
@@ -351,7 +358,7 @@ export function App() {
     });
 
     const unsubCloudMailbox =
-      ownMember && activeSocialProfile.profileId !== 'prof_guest'
+      ownMember && activeSocialProfile.memberUid
         ? subscribeCloudGiftMailbox(activeSocialProfile.profileId, (entries) => {
             if (!memberToken || !ownMember) return;
             void syncSocialStateWithCloud(memberToken, ownMember, entries)
@@ -388,7 +395,7 @@ export function App() {
         : () => {};
 
     const unsubCloudProfile =
-      ownMember && activeSocialProfile.profileId !== 'prof_guest'
+      ownMember && activeSocialProfile.memberUid
         ? subscribeCloudProfileSnapshot(ownMember, (remoteSnapshot) => {
             if (!memberToken || !ownMember) return;
             void syncSocialStateWithCloud(
@@ -405,6 +412,53 @@ export function App() {
               .catch(() => {});
           })
         : () => {};
+
+    // Keep public real-player roster and community moments live across devices
+    if (ownMember && activeSocialProfile.memberUid) {
+      void syncPublicPlayerCard(activeSocialProfile, ownMember);
+    }
+
+    const unsubPublicPlayers = subscribePublicPlayers((cloudPlayers) => {
+      setSocialState((prev) => {
+        if (!prev) return prev;
+        const map = new Map<string, SocialProfile>();
+        map.set(prev.activeProfile.profileId, prev.activeProfile);
+        for (const p of prev.profiles) {
+          if (p.profileId && !p.profileId.startsWith('prof_demo')) {
+            map.set(
+              p.profileId,
+              p.profileId === prev.activeProfile.profileId ? prev.activeProfile : p
+            );
+          }
+        }
+        for (const cp of cloudPlayers) {
+          if (cp.profileId === prev.activeProfile.profileId) continue;
+          const existing = map.get(cp.profileId);
+          map.set(cp.profileId, existing ? {...existing, ...cp, relations: existing.relations} : cp);
+        }
+        return {
+          ...prev,
+          profiles: Array.from(map.values()).sort((a, b) => b.charm - a.charm),
+        };
+      });
+    });
+
+    const unsubCloudMoments = subscribeCommunityMoments((cloudMoments) => {
+      if (cloudMoments.length === 0) return;
+      setSocialState((prev) => {
+        if (!prev) return prev;
+        const byId = new Map(prev.moments.map((m) => [m.id, m]));
+        for (const m of cloudMoments) {
+          byId.set(m.id, m);
+        }
+        return {
+          ...prev,
+          moments: Array.from(byId.values())
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+            .slice(0, 60),
+        };
+      });
+    });
 
     const triggerBackgroundSync = () => {
       if (!memberToken || !ownMember || memberToken.startsWith('cloud:')) return;
@@ -430,6 +484,8 @@ export function App() {
       unsubGift();
       unsubCloudMailbox();
       unsubCloudProfile();
+      unsubPublicPlayers();
+      unsubCloudMoments();
       if (typeof window !== 'undefined') {
         window.removeEventListener('focus', triggerBackgroundSync);
         window.removeEventListener('online', triggerBackgroundSync);
@@ -1469,10 +1525,26 @@ export function App() {
         </div>
       </PopupDialog>
 
-      {/* Mini-Game Window Launched From Unified Menu */}
-      {menuActiveGame && (
+      {/* Mini-Game Window / 4-Player Ludo Launched From Unified Menu */}
+      {menuActiveGame && menuActiveGame.id === 'ludo' && socialState && (
+        <MultiplayerLudoModal
+          game={menuActiveGame}
+          activeProfile={socialState.activeProfile}
+          memberToken={memberToken}
+          wallpaperSettings={resolveWallpaperForContext(
+            'popup_game',
+            effectiveWallpaper,
+            perPageThemeEnabled
+          )}
+          onStateUpdate={setSocialState}
+          onClose={() => setMenuActiveGame(null)}
+        />
+      )}
+      {menuActiveGame && (menuActiveGame.id !== 'ludo' || !socialState) && (
         <MiniGameModal
           game={menuActiveGame}
+          activeProfile={socialState?.activeProfile}
+          profiles={socialState?.profiles}
           resultMsg={menuGameResultMsg}
           wallpaperSettings={resolveWallpaperForContext(
             'popup_game',

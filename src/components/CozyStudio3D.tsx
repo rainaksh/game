@@ -310,7 +310,7 @@ export function CozyStudio3D({
   );
 
   const [partnerId, setPartnerId] = useState<string>(
-    () => partnerChoices[0]?.profileId || 'prof_heart'
+    () => partnerChoices[0]?.profileId || ''
   );
   const [studioTab, setStudioTab] = useState<'interact' | 'joints' | 'decor'>(
     'interact'

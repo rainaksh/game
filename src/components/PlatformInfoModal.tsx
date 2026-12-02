@@ -130,9 +130,10 @@ export function PlatformInfoModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {legalConfig.aboutImages.map((imgUrl, idx) => {
                 const normalizedUrl = imgUrl
-                  .replace('/src/assets/images/hero_rainaksh_arena_1795788443058.jpg', '/images/hero-world-hub.jpg')
-                  .replace('/src/assets/images/card_3d_studio_1795788443701.jpg', '/images/card-3d-studio.jpg')
-                  .replace('/src/assets/images/card_typing_academy_1795788444238.jpg', '/images/card-typing-academy.jpg');
+                  .replace('/src/assets/images/hero_rainaksh_arena_1795788443058.jpg', './images/hero-world-hub.jpg')
+                  .replace('/src/assets/images/card_3d_studio_1795788443701.jpg', './images/card-3d-studio.jpg')
+                  .replace('/src/assets/images/card_typing_academy_1795788444238.jpg', './images/card-typing-academy.jpg')
+                  .replace(/^\/images\//, './images/');
                 return (
                   <div
                     key={idx}
