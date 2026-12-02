@@ -22,7 +22,13 @@ import {
   X,
 } from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {signOut} from 'firebase/auth';
 import heroStudioSyncImg from '../assets/images/hero_studio_sync_1796090865183.jpg';
+import {auth, BOOTSTRAP_ADMIN_EMAIL} from '../firebase.ts';
+import {
+  isCloudAdminToken,
+  verifyOwnerEmailPopup,
+} from '../services/cloudAdminService.ts';
 import {
   adminBatchModerateMembers,
   adminEnrollMember,
@@ -30,6 +36,7 @@ import {
   fetchAdminContactMessages,
   fetchAdminDirectory,
   fetchLocalAdminInbox,
+  getAdminSetupStatus,
   loginAdmin,
   markLocalNotificationsRead,
 } from '../services/memberService.ts';
@@ -97,7 +104,14 @@ export function AdminPanel({
   const [passcodeInput, setPasscodeInput] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [ownerAuthSubmitting, setOwnerAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [cloudStatusInfo, setCloudStatusInfo] = useState<{
+    cloudMode: boolean;
+    hasCloudVault: boolean;
+    firebaseAdminSignedIn: boolean;
+  }>({cloudMode: false, hasCloudVault: false, firebaseAdminSignedIn: false});
+  const [needsOwnerAuth, setNeedsOwnerAuth] = useState(false);
 
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
@@ -157,6 +171,7 @@ export function AdminPanel({
         fetchLocalAdminInbox(adminToken).catch(() => ({
           responses: [] as FormResponseRecord[],
           notifications: [] as AdminNotificationRecord[],
+          needsOwnerAuth: isCloudAdminToken(adminToken),
         })),
         fetchAdminContactMessages(adminToken).catch(() => ({
           messages: [] as ContactMessageRecord[],
@@ -167,6 +182,9 @@ export function AdminPanel({
       setLocalResponses(inboxData.responses);
       setLocalNotifications(inboxData.notifications);
       setContactMessages(contactData.messages);
+      setNeedsOwnerAuth(
+        Boolean(dirData.needsOwnerAuth || inboxData.needsOwnerAuth)
+      );
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to load directory.';
@@ -185,18 +203,29 @@ export function AdminPanel({
   }, [adminToken, onAdminSignOut]);
 
   useEffect(() => {
-    if (adminToken) {
-      void loadDirectory();
-      const timer = window.setInterval(() => {
-        void fetchLocalAdminInbox(adminToken)
-          .then((inbox) => {
-            setLocalResponses(inbox.responses);
-            setLocalNotifications(inbox.notifications);
-          })
-          .catch(() => {});
-      }, 15000);
-      return () => window.clearInterval(timer);
+    if (!adminToken) {
+      void getAdminSetupStatus()
+        .then((s) => {
+          setCloudStatusInfo({
+            cloudMode: Boolean(s.cloudMode),
+            hasCloudVault: Boolean(s.hasCloudVault),
+            firebaseAdminSignedIn: Boolean(s.firebaseAdminSignedIn),
+          });
+        })
+        .catch(() => {});
+      return;
     }
+    void loadDirectory();
+    const timer = window.setInterval(() => {
+      void fetchLocalAdminInbox(adminToken)
+        .then((inbox) => {
+          setLocalResponses(inbox.responses);
+          setLocalNotifications(inbox.notifications);
+          setNeedsOwnerAuth(Boolean(inbox.needsOwnerAuth));
+        })
+        .catch(() => {});
+    }, 15000);
+    return () => window.clearInterval(timer);
   }, [adminToken, loadDirectory]);
 
   const mergedResponses = useMemo(() => {
@@ -321,6 +350,35 @@ export function AdminPanel({
       );
     } finally {
       setAuthSubmitting(false);
+    }
+  };
+
+  const handleOwnerCloudVerify = async (unlockBoth = true) => {
+    setAuthError(null);
+    setOwnerAuthSubmitting(true);
+    try {
+      const res = await verifyOwnerEmailPopup();
+      soundService.playSuccess();
+      if (unlockBoth) {
+        onAdminAuth(res.token);
+        onControlUnlocked(res.controlToken);
+      } else {
+        setNeedsOwnerAuth(false);
+        await loadDirectory();
+      }
+    } catch (err) {
+      soundService.playError();
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Owner verification popup was cancelled or failed.';
+      if (adminToken) {
+        setActionError(msg);
+      } else {
+        setAuthError(msg);
+      }
+    } finally {
+      setOwnerAuthSubmitting(false);
     }
   };
 
@@ -455,15 +513,40 @@ export function AdminPanel({
 
               <button
                 type="submit"
-                disabled={authSubmitting}
+                disabled={authSubmitting || ownerAuthSubmitting}
                 className="btn-3d-gold w-full min-h-[48px] px-5 py-2.5 text-sm font-extrabold uppercase tracking-wide text-[#FFE500] rounded-xl disabled:opacity-50 cursor-pointer"
               >
                 {authSubmitting ? 'Verifying...' : 'Unlock Admin Panel'}
               </button>
             </form>
 
-            <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500">
-              Admin User ID &amp; Password can be updated anytime inside Master Control after signing in.
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600">
+                <span>
+                  {cloudStatusInfo.cloudMode
+                    ? 'Static Cloud Host Detected — Owner Email Access'
+                    : 'Optional Cloud Owner Verification'}
+                </span>
+                <span className="font-mono text-[#2874F0]">{BOOTSTRAP_ADMIN_EMAIL}</span>
+              </div>
+              <button
+                type="button"
+                disabled={authSubmitting || ownerAuthSubmitting}
+                onClick={() => void handleOwnerCloudVerify(true)}
+                className="btn-3d-blue w-full min-h-[42px] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-white rounded-xl disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#FFE500] shrink-0" />
+                <span>
+                  {ownerAuthSubmitting
+                    ? 'Opening Verification Popup...'
+                    : `Verify Owner (${BOOTSTRAP_ADMIN_EMAIL})`}
+                </span>
+              </button>
+              <p className="text-[11px] text-slate-500">
+                {cloudStatusInfo.cloudMode && !cloudStatusInfo.hasCloudVault
+                  ? 'First time on GitHub Pages? Click Verify Owner once to unlock and set your Cloud Admin Password inside Master Control -> Security.'
+                  : 'Admin User ID & Password can be updated anytime inside Master Control -> Security after signing in.'}
+              </p>
             </div>
           </div>
         </div>
@@ -801,6 +884,7 @@ export function AdminPanel({
               setControlMode(false);
               onControlLock();
               onAdminSignOut();
+              void signOut(auth).catch(() => {});
             }}
             className="btn-3d-slate inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white rounded-xl cursor-pointer whitespace-nowrap shrink-0"
           >
@@ -810,6 +894,27 @@ export function AdminPanel({
           </div>
         </div>
       </div>
+
+      {needsOwnerAuth && (
+        <div className="fk-card rounded-2xl p-4 bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5 text-xs text-amber-950">
+            <div className="font-extrabold">
+              Owner Cloud Sync Verification Required ({BOOTSTRAP_ADMIN_EMAIL})
+            </div>
+            <div className="text-amber-800">
+              Connect your verified owner email once on this browser to load &amp; approve permanent Cloud Registration Forms and Alerts.
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={ownerAuthSubmitting}
+            onClick={() => void handleOwnerCloudVerify(false)}
+            className="btn-3d-blue px-4 py-2 rounded-xl text-xs font-extrabold text-white cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            {ownerAuthSubmitting ? 'Verifying...' : 'Connect Owner Sync'}
+          </button>
+        </div>
+      )}
 
       {/* Admin View Mode Switcher Tabs (Directory | Responses Ledger | Alert Inbox | Contact Inbox) */}
       {!controlMode && (

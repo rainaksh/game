@@ -867,6 +867,101 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "authorProfileId", "authorName", "tag", "content", "likes", "createdAt"]
+    },
+    "CloudAdminVaultEntry": {
+      "title": "CloudAdminVaultEntry",
+      "description": "Zero-plaintext encrypted administrator credential vault keyed by SHA-256 of adminUserId, writable strictly by verified platform admin.",
+      "type": "object",
+      "properties": {
+        "lookupHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "adminUserId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9]{3,20}$"
+        },
+        "saltHex": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "verifierHex": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "encryptedPayload": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 4096
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lookupHash",
+        "adminUserId",
+        "saltHex",
+        "verifierHex",
+        "encryptedPayload",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor and member support message submitted via Contact Us form (admin-only read).",
+      "type": "object",
+      "properties": {
+        "msgId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["msgId", "senderName", "senderEmail", "subject", "message", "createdAt"]
+    },
+    "PlatformMetaDoc": {
+      "title": "PlatformMetaDoc",
+      "description": "Public platform configuration document (branding, games, services, promo slides, legal info) writable strictly by verified platform admin.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "enum": ["health", "publicConfig", "promoSlides", "legalInfo"]
+        },
+        "payloadJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 800000
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docId", "payloadJson", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -901,6 +996,10 @@
     "/cloudVault/{lookupHash}": {
       "schema": { "$ref": "#/entities/CloudVaultEntry" },
       "description": "Zero-PII encrypted multi-device credential vault keyed by SHA-256 identifier hash."
+    },
+    "/cloudAdminVault/{lookupHash}": {
+      "schema": { "$ref": "#/entities/CloudAdminVaultEntry" },
+      "description": "Salted PBKDF2-verifier & AES-GCM encrypted cloud administrator credential vault writable strictly by verified admins."
     },
     "/cloudProfiles/{profileKey}": {
       "schema": { "$ref": "#/entities/CloudProfileSnapshot" },
@@ -945,6 +1044,14 @@
     "/communityMoments/{momentId}": {
       "schema": { "$ref": "#/entities/CommunityMoment" },
       "description": "Real player community Moments feed synced across deployments."
+    },
+    "/contactMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Support inquiries saved permanently for administrator review."
+    },
+    "/platformMeta/{docId}": {
+      "schema": { "$ref": "#/entities/PlatformMetaDoc" },
+      "description": "Platform health probe and admin-published public platform configuration."
     }
   }
 }

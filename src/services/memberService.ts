@@ -71,6 +71,42 @@ import {
   saveLocalSocialCache,
   saveLocalTypingState,
 } from './cloudSocialFallback.ts';
+import {
+  cloudAddPlaylistTrack,
+  cloudAdminEnrollMember,
+  cloudAdminModerateMember,
+  cloudBootstrapAdminCredentials,
+  cloudCreatePlatformGame,
+  cloudCreatePlatformService,
+  cloudDeletePlatformGame,
+  cloudDeletePlatformService,
+  cloudDeletePlaylistTrack,
+  cloudFetchAdminAllProfiles,
+  cloudFetchAdminContactMessages,
+  cloudFetchAdminCredentials,
+  cloudFetchAdminDirectory,
+  cloudFetchAdminInbox,
+  cloudFetchAdminUserActivity,
+  cloudGetAdminSetupStatus,
+  cloudLoadHomePromoSlides,
+  cloudLoadPlatformConfig,
+  cloudLoadPlatformLegalInfo,
+  cloudLoadPlaylistTracks,
+  cloudLoginAdmin,
+  cloudMarkNotificationsRead,
+  cloudSaveHomePromoSlides,
+  cloudSavePlatformBranding,
+  cloudSubmitContactMessage,
+  cloudUnlockAdminControl,
+  cloudUpdateAdminCredentials,
+  cloudUpdateAdminProfileById,
+  cloudUpdateAdminUserProfile,
+  cloudUpdatePlatformGame,
+  cloudUpdatePlatformLegalInfo,
+  cloudUpdatePlatformService,
+  isCloudAdminToken,
+  isCloudControlToken,
+} from './cloudAdminService.ts';
 
 let activeCloudSyncMember: MemberRecord | null = null;
 let latestSocialStateCache: SocialStatePayload | null = null;
@@ -635,18 +671,40 @@ export async function verifyAndRecoverAccount(payload: {
 export async function getAdminSetupStatus(): Promise<{
   configured: boolean;
   usingEnv: boolean;
+  cloudMode?: boolean;
+  hasCloudVault?: boolean;
+  firebaseAdminSignedIn?: boolean;
+  firebaseAdminEmail?: string;
 }> {
-  return apiRequest('/api/admin/status', {method: 'GET'});
+  try {
+    return await apiRequest('/api/admin/status', {method: 'GET'});
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudGetAdminSetupStatus();
+    }
+    throw err;
+  }
 }
 
-export async function bootstrapAdminPasscode(passcode: string): Promise<{
+export async function bootstrapAdminPasscode(
+  passcode: string,
+  adminId = 'ADMIN'
+): Promise<{
   token: string;
+  controlToken?: string;
   adminLabel: string;
 }> {
-  return apiRequest('/api/admin/bootstrap', {
-    method: 'POST',
-    body: JSON.stringify({passcode}),
-  });
+  try {
+    return await apiRequest('/api/admin/bootstrap', {
+      method: 'POST',
+      body: JSON.stringify({adminId, passcode}),
+    });
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudBootstrapAdminCredentials(adminId, passcode);
+    }
+    throw err;
+  }
 }
 
 export async function loginAdmin(
@@ -655,25 +713,43 @@ export async function loginAdmin(
 ): Promise<{
   token: string;
   adminLabel: string;
+  cloudMode?: boolean;
 }> {
-  return apiRequest('/api/admin/login', {
-    method: 'POST',
-    body: JSON.stringify({adminId, passcode}),
-  });
+  try {
+    return await apiRequest('/api/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({adminId, passcode}),
+    });
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudLoginAdmin(adminId, passcode);
+    }
+    throw err;
+  }
 }
 
 export async function fetchAdminCredentials(
   adminToken: string,
   controlToken: string
 ): Promise<{adminUserId: string; updatedAt: string}> {
-  return apiRequest(
-    '/api/admin/control/credentials',
-    {
-      method: 'GET',
-      headers: {'x-admin-control-token': controlToken},
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudFetchAdminCredentials();
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/credentials',
+      {
+        method: 'GET',
+        headers: {'x-admin-control-token': controlToken},
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudFetchAdminCredentials();
+    }
+    throw err;
+  }
 }
 
 export async function updateAdminCredentials(
@@ -681,36 +757,75 @@ export async function updateAdminCredentials(
   controlToken: string,
   payload: {adminUserId: string; newPassword?: string}
 ): Promise<{updated: boolean; adminUserId: string; message: string}> {
-  return apiRequest(
-    '/api/admin/control/credentials',
-    {
-      method: 'POST',
-      headers: {'x-admin-control-token': controlToken},
-      body: JSON.stringify(payload),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdateAdminCredentials(payload);
+  }
+  try {
+    const res = await apiRequest<{
+      updated: boolean;
+      adminUserId: string;
+      message: string;
+    }>(
+      '/api/admin/control/credentials',
+      {
+        method: 'POST',
+        headers: {'x-admin-control-token': controlToken},
+        body: JSON.stringify(payload),
+      },
+      adminToken
+    );
+    await cloudUpdateAdminCredentials(payload).catch(() => {});
+    return res;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdateAdminCredentials(payload);
+    }
+    throw err;
+  }
 }
 
 export async function fetchAdminDirectory(token: string): Promise<{
   members: MemberRecord[];
   auditLogs: AuditLogRecord[];
+  needsOwnerAuth?: boolean;
 }> {
-  return apiRequest('/api/admin/members', {method: 'GET'}, token);
+  if (isCloudAdminToken(token)) {
+    return cloudFetchAdminDirectory();
+  }
+  try {
+    return await apiRequest('/api/admin/members', {method: 'GET'}, token);
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudFetchAdminDirectory();
+    }
+    throw err;
+  }
 }
 
 export async function fetchLocalAdminInbox(token: string): Promise<{
   responses: FormResponseRecord[];
   notifications: AdminNotificationRecord[];
+  needsOwnerAuth?: boolean;
 }> {
-  const [respRes, notifRes] = await Promise.all([
-    apiRequest<{responses: FormResponseRecord[]}>('/api/admin/responses', {method: 'GET'}, token),
-    apiRequest<{notifications: AdminNotificationRecord[]}>('/api/admin/notifications', {method: 'GET'}, token),
-  ]);
-  return {
-    responses: respRes.responses || [],
-    notifications: notifRes.notifications || [],
-  };
+  if (isCloudAdminToken(token)) {
+    return cloudFetchAdminInbox();
+  }
+  try {
+    const [respRes, notifRes] = await Promise.all([
+      apiRequest<{responses: FormResponseRecord[]}>('/api/admin/responses', {method: 'GET'}, token),
+      apiRequest<{notifications: AdminNotificationRecord[]}>('/api/admin/notifications', {method: 'GET'}, token),
+    ]);
+    return {
+      responses: respRes.responses || [],
+      notifications: notifRes.notifications || [],
+      needsOwnerAuth: false,
+    };
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudFetchAdminInbox();
+    }
+    throw err;
+  }
 }
 
 export async function markLocalNotificationsRead(
@@ -718,28 +833,50 @@ export async function markLocalNotificationsRead(
   notifId?: string,
   markAll = false
 ): Promise<void> {
-  await apiRequest(
-    '/api/admin/notifications/read',
-    {
-      method: 'POST',
-      body: JSON.stringify({notifId, markAll}),
-    },
-    token
-  );
+  if (isCloudAdminToken(token)) {
+    await cloudMarkNotificationsRead(notifId, markAll);
+    return;
+  }
+  try {
+    await apiRequest(
+      '/api/admin/notifications/read',
+      {
+        method: 'POST',
+        body: JSON.stringify({notifId, markAll}),
+      },
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      await cloudMarkNotificationsRead(notifId, markAll);
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function syncAdminCloudResponses(
   token: string,
   responses: FormResponseRecord[]
 ): Promise<{syncedCount: number; updatedCount: number}> {
-  return apiRequest(
-    '/api/admin/sync-cloud-responses',
-    {
-      method: 'POST',
-      body: JSON.stringify({responses}),
-    },
-    token
-  );
+  if (isCloudAdminToken(token)) {
+    return {syncedCount: responses.length, updatedCount: 0};
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/sync-cloud-responses',
+      {
+        method: 'POST',
+        body: JSON.stringify({responses}),
+      },
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return {syncedCount: responses.length, updatedCount: 0};
+    }
+    throw err;
+  }
 }
 
 export async function adminEnrollMember(
@@ -750,14 +887,24 @@ export async function adminEnrollMember(
   tempPassword: string;
   recoveryCode: string;
 }> {
-  return apiRequest(
-    '/api/admin/enroll',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    token
-  );
+  if (isCloudAdminToken(token)) {
+    return cloudAdminEnrollMember(payload);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/enroll',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudAdminEnrollMember(payload);
+    }
+    throw err;
+  }
 }
 
 export async function adminModerateMember(
@@ -766,14 +913,26 @@ export async function adminModerateMember(
   action: Extract<AuditAction, 'approve' | 'reject' | 'ban' | 'unban'>,
   reason: string
 ): Promise<void> {
-  await apiRequest(
-    '/api/admin/moderate',
-    {
-      method: 'POST',
-      body: JSON.stringify({uid, action, reason}),
-    },
-    token
-  );
+  if (isCloudAdminToken(token)) {
+    await cloudAdminModerateMember(uid, action, reason);
+    return;
+  }
+  try {
+    await apiRequest(
+      '/api/admin/moderate',
+      {
+        method: 'POST',
+        body: JSON.stringify({uid, action, reason}),
+      },
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      await cloudAdminModerateMember(uid, action, reason);
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function adminBatchModerateMembers(
@@ -782,15 +941,35 @@ export async function adminBatchModerateMembers(
   action: 'approve' | 'reject' | 'ban',
   reason: string
 ): Promise<number> {
-  const res = await apiRequest<{updatedCount: number}>(
-    '/api/admin/moderate-batch',
-    {
-      method: 'POST',
-      body: JSON.stringify({uids, action, reason}),
-    },
-    token
-  );
-  return res.updatedCount;
+  if (isCloudAdminToken(token)) {
+    let count = 0;
+    for (const uid of uids) {
+      await cloudAdminModerateMember(uid, action, reason).catch(() => {});
+      count++;
+    }
+    return count;
+  }
+  try {
+    const res = await apiRequest<{updatedCount: number}>(
+      '/api/admin/moderate-batch',
+      {
+        method: 'POST',
+        body: JSON.stringify({uids, action, reason}),
+      },
+      token
+    );
+    return res.updatedCount;
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      let count = 0;
+      for (const uid of uids) {
+        await cloudAdminModerateMember(uid, action, reason).catch(() => {});
+        count++;
+      }
+      return count;
+    }
+    throw err;
+  }
 }
 
 export async function buildCloudSocialStateForMember(
@@ -1340,7 +1519,7 @@ export async function fetchPlatformConfig(): Promise<PlatformConfigPayload> {
     return await apiRequest('/api/platform/config', {method: 'GET'});
   } catch (err) {
     if (isBackendRouteUnavailableError(err)) {
-      return buildDefaultPlatformConfig();
+      return cloudLoadPlatformConfig();
     }
     throw err;
   }
@@ -1365,11 +1544,21 @@ export async function unlockAdminControl(
   adminToken: string,
   passcode: string
 ): Promise<{unlocked: boolean; controlToken: string}> {
-  return apiRequest(
-    '/api/admin/control/unlock',
-    {method: 'POST', body: JSON.stringify({passcode})},
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken)) {
+    return cloudUnlockAdminControl(adminToken, passcode);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/unlock',
+      {method: 'POST', body: JSON.stringify({passcode})},
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUnlockAdminControl(adminToken, passcode);
+    }
+    throw err;
+  }
 }
 
 export async function savePlatformBranding(
@@ -1378,15 +1567,25 @@ export async function savePlatformBranding(
   branding: Partial<PlatformBrandingConfig>,
   wallpaper: Partial<WallpaperSettings>
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    '/api/admin/control/branding',
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify({branding, wallpaper}),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudSavePlatformBranding(branding, wallpaper);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/branding',
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify({branding, wallpaper}),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudSavePlatformBranding(branding, wallpaper);
+    }
+    throw err;
+  }
 }
 
 export async function createPlatformGame(
@@ -1394,15 +1593,25 @@ export async function createPlatformGame(
   controlToken: string,
   game: Omit<PlatformGameConfig, 'id' | 'sortOrder'>
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    '/api/admin/control/games',
-    {
-      method: 'POST',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(game),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudCreatePlatformGame(game);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/games',
+      {
+        method: 'POST',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(game),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudCreatePlatformGame(game);
+    }
+    throw err;
+  }
 }
 
 export async function updatePlatformGame(
@@ -1411,15 +1620,25 @@ export async function updatePlatformGame(
   id: string,
   game: Partial<PlatformGameConfig>
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    `/api/admin/control/games/${encodeURIComponent(id)}`,
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(game),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdatePlatformGame(id, game);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/games/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(game),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdatePlatformGame(id, game);
+    }
+    throw err;
+  }
 }
 
 export async function deletePlatformGame(
@@ -1427,14 +1646,24 @@ export async function deletePlatformGame(
   controlToken: string,
   id: string
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    `/api/admin/control/games/${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-      headers: buildControlHeaders(controlToken),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudDeletePlatformGame(id);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/games/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        headers: buildControlHeaders(controlToken),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudDeletePlatformGame(id);
+    }
+    throw err;
+  }
 }
 
 export async function createPlatformService(
@@ -1442,15 +1671,25 @@ export async function createPlatformService(
   controlToken: string,
   service: Omit<PlatformServiceConfig, 'id' | 'sortOrder'>
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    '/api/admin/control/services',
-    {
-      method: 'POST',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(service),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudCreatePlatformService(service);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/services',
+      {
+        method: 'POST',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(service),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudCreatePlatformService(service);
+    }
+    throw err;
+  }
 }
 
 export async function updatePlatformService(
@@ -1459,15 +1698,25 @@ export async function updatePlatformService(
   id: string,
   service: Partial<PlatformServiceConfig>
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    `/api/admin/control/services/${encodeURIComponent(id)}`,
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(service),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdatePlatformService(id, service);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/services/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(service),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdatePlatformService(id, service);
+    }
+    throw err;
+  }
 }
 
 export async function deletePlatformService(
@@ -1475,14 +1724,24 @@ export async function deletePlatformService(
   controlToken: string,
   id: string
 ): Promise<{message: string; config: PlatformConfigPayload}> {
-  return apiRequest(
-    `/api/admin/control/services/${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-      headers: buildControlHeaders(controlToken),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudDeletePlatformService(id);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/services/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        headers: buildControlHeaders(controlToken),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudDeletePlatformService(id);
+    }
+    throw err;
+  }
 }
 
 export async function fetchAdminUserActivity(
@@ -1490,14 +1749,24 @@ export async function fetchAdminUserActivity(
   controlToken: string,
   uid: string
 ): Promise<AdminUserActivityPayload> {
-  return apiRequest(
-    `/api/admin/control/users/${encodeURIComponent(uid)}/activity`,
-    {
-      method: 'GET',
-      headers: buildControlHeaders(controlToken),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudFetchAdminUserActivity(uid);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/users/${encodeURIComponent(uid)}/activity`,
+      {
+        method: 'GET',
+        headers: buildControlHeaders(controlToken),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudFetchAdminUserActivity(uid);
+    }
+    throw err;
+  }
 }
 
 export async function updateAdminUserProfile(
@@ -1526,26 +1795,46 @@ export async function updateAdminUserProfile(
     checkinStreak?: number;
   }
 ): Promise<{message: string}> {
-  return apiRequest(
-    `/api/admin/control/users/${encodeURIComponent(uid)}/profile`,
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(updates),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdateAdminUserProfile(uid, updates);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/users/${encodeURIComponent(uid)}/profile`,
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(updates),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdateAdminUserProfile(uid, updates);
+    }
+    throw err;
+  }
 }
 
 export async function fetchAdminAllProfiles(
   adminToken: string,
   controlToken: string
 ): Promise<{profiles: SocialProfile[]}> {
-  return apiRequest(
-    '/api/admin/control/profiles',
-    {method: 'GET', headers: buildControlHeaders(controlToken)},
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudFetchAdminAllProfiles();
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/profiles',
+      {method: 'GET', headers: buildControlHeaders(controlToken)},
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudFetchAdminAllProfiles();
+    }
+    throw err;
+  }
 }
 
 export async function createAdminProfile(
@@ -1566,15 +1855,25 @@ export async function createAdminProfile(
     blueCoins?: number;
   }
 ): Promise<{message: string; profile: SocialProfile}> {
-  return apiRequest(
-    '/api/admin/control/profiles',
-    {
-      method: 'POST',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(payload),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdateAdminProfileById(`prof_${Date.now().toString(36)}`, payload);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/profiles',
+      {
+        method: 'POST',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(payload),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdateAdminProfileById(`prof_${Date.now().toString(36)}`, payload);
+    }
+    throw err;
+  }
 }
 
 export async function updateAdminProfileById(
@@ -1596,15 +1895,25 @@ export async function updateAdminProfileById(
     blueCoins?: number;
   }
 ): Promise<{message: string; profile: SocialProfile}> {
-  return apiRequest(
-    `/api/admin/control/profiles/${encodeURIComponent(profileId)}`,
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(payload),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdateAdminProfileById(profileId, payload);
+  }
+  try {
+    return await apiRequest(
+      `/api/admin/control/profiles/${encodeURIComponent(profileId)}`,
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(payload),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdateAdminProfileById(profileId, payload);
+    }
+    throw err;
+  }
 }
 
 export async function fetchPlaylistTracks(): Promise<{tracks: SongTrackRecord[]}> {
@@ -1612,7 +1921,7 @@ export async function fetchPlaylistTracks(): Promise<{tracks: SongTrackRecord[]}
     return await apiRequest('/api/music/playlist', {method: 'GET'});
   } catch (err) {
     if (isBackendRouteUnavailableError(err)) {
-      return {tracks: buildDefaultPlaylistTracks()};
+      return {tracks: cloudLoadPlaylistTracks()};
     }
     throw err;
   }
@@ -1629,14 +1938,24 @@ export async function addPlaylistTrack(
     durationLabel?: string;
   }
 ): Promise<{message: string; track: SongTrackRecord}> {
-  return apiRequest(
-    '/api/music/playlist',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-    token
-  );
+  if (shouldUseCloudOnly(token)) {
+    return cloudAddPlaylistTrack(payload);
+  }
+  try {
+    return await apiRequest(
+      '/api/music/playlist',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudAddPlaylistTrack(payload);
+    }
+    throw err;
+  }
 }
 
 export async function deletePlaylistTrack(
@@ -1644,14 +1963,24 @@ export async function deletePlaylistTrack(
   controlToken: string,
   id: string
 ): Promise<{message: string}> {
-  return apiRequest(
-    `/api/music/playlist/${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-      headers: buildControlHeaders(controlToken),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudDeletePlaylistTrack(id);
+  }
+  try {
+    return await apiRequest(
+      `/api/music/playlist/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
+        headers: buildControlHeaders(controlToken),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudDeletePlaylistTrack(id);
+    }
+    throw err;
+  }
 }
 
 export async function fetchHomePromoSlides(): Promise<{slides: HomePromoSlide[]}> {
@@ -1659,7 +1988,7 @@ export async function fetchHomePromoSlides(): Promise<{slides: HomePromoSlide[]}
     return await apiRequest('/api/platform/promo-slides', {method: 'GET'});
   } catch (err) {
     if (isBackendRouteUnavailableError(err)) {
-      return {slides: []};
+      return cloudLoadHomePromoSlides();
     }
     throw err;
   }
@@ -1670,15 +1999,25 @@ export async function saveAdminHomePromoSlides(
   controlToken: string,
   slides: HomePromoSlide[]
 ): Promise<{message: string; slides: HomePromoSlide[]}> {
-  return apiRequest(
-    '/api/admin/control/promo-slides',
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify({slides}),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudSaveHomePromoSlides(slides);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/promo-slides',
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify({slides}),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudSaveHomePromoSlides(slides);
+    }
+    throw err;
+  }
 }
 
 export async function fetchPlatformLegalInfo(): Promise<PlatformLegalConfig> {
@@ -1686,7 +2025,7 @@ export async function fetchPlatformLegalInfo(): Promise<PlatformLegalConfig> {
     return await apiRequest('/api/platform/legal-info', {method: 'GET'});
   } catch (err) {
     if (isBackendRouteUnavailableError(err)) {
-      return buildDefaultLegalConfig();
+      return cloudLoadPlatformLegalInfo();
     }
     throw err;
   }
@@ -1697,15 +2036,25 @@ export async function updateAdminLegalInfo(
   controlToken: string,
   legal: Partial<PlatformLegalConfig>
 ): Promise<{message: string; legal: PlatformLegalConfig}> {
-  return apiRequest(
-    '/api/admin/control/legal-info',
-    {
-      method: 'PUT',
-      headers: buildControlHeaders(controlToken),
-      body: JSON.stringify(legal),
-    },
-    adminToken
-  );
+  if (isCloudAdminToken(adminToken) || isCloudControlToken(controlToken)) {
+    return cloudUpdatePlatformLegalInfo(legal);
+  }
+  try {
+    return await apiRequest(
+      '/api/admin/control/legal-info',
+      {
+        method: 'PUT',
+        headers: buildControlHeaders(controlToken),
+        body: JSON.stringify(legal),
+      },
+      adminToken
+    );
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudUpdatePlatformLegalInfo(legal);
+    }
+    throw err;
+  }
 }
 
 export async function submitContactMessage(payload: {
@@ -1721,17 +2070,7 @@ export async function submitContactMessage(payload: {
     });
   } catch (err) {
     if (isBackendRouteUnavailableError(err)) {
-      return {
-        message: 'Message recorded! For urgent queries reach out via qfxppp@gmail.com or Telegram @rainakshworld.',
-        entry: {
-          id: `msg_${Date.now()}`,
-          senderName: payload.senderName,
-          senderEmail: payload.senderEmail,
-          subject: payload.subject,
-          message: payload.message,
-          createdAt: new Date().toISOString(),
-        },
-      };
+      return cloudSubmitContactMessage(payload);
     }
     throw err;
   }
@@ -1740,7 +2079,17 @@ export async function submitContactMessage(payload: {
 export async function fetchAdminContactMessages(
   adminToken: string
 ): Promise<{messages: ContactMessageRecord[]}> {
-  return apiRequest('/api/admin/contact-messages', {method: 'GET'}, adminToken);
+  if (isCloudAdminToken(adminToken)) {
+    return cloudFetchAdminContactMessages();
+  }
+  try {
+    return await apiRequest('/api/admin/contact-messages', {method: 'GET'}, adminToken);
+  } catch (err) {
+    if (isBackendRouteUnavailableError(err)) {
+      return cloudFetchAdminContactMessages();
+    }
+    throw err;
+  }
 }
 
 export async function fetchTypingState(

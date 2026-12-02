@@ -919,11 +919,97 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(momentId);
     }
 
-    // --- Collection: platformMeta (Non-PII Health Probe) ---
-    match /platformMeta/{docId} {
-      allow get: if docId == 'health';
+    function isValidCloudAdminVaultSchema(data) {
+      return data.keys().hasAll([
+          'lookupHash', 'adminUserId', 'saltHex', 'verifierHex',
+          'encryptedPayload', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lookupHash', 'adminUserId', 'saltHex', 'verifierHex',
+          'encryptedPayload', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidSha256(data.lookupHash)
+        && data.adminUserId is string && data.adminUserId.size() >= 3 && data.adminUserId.size() <= 20 && data.adminUserId.matches('^[A-Z0-9]{3,20}$')
+        && data.saltHex is string && data.saltHex.size() >= 16 && data.saltHex.size() <= 64 && data.saltHex.matches('^[a-f0-9]+$')
+        && isValidSha256(data.verifierHex)
+        && data.encryptedPayload is string && data.encryptedPayload.size() >= 16 && data.encryptedPayload.size() <= 4096
+        && data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessageSchema(data) {
+      return data.keys().hasAll([
+          'msgId', 'senderName', 'senderEmail', 'subject', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'msgId', 'senderName', 'senderEmail', 'subject', 'message', 'createdAt'
+        ])
+        && isValidId(data.msgId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderEmail is string && data.senderEmail.size() >= 5 && data.senderEmail.size() <= 120
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlatformMetaDocSchema(data) {
+      return data.keys().hasAll(['docId', 'payloadJson', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['docId', 'payloadJson', 'updatedBy', 'updatedAt'])
+        && data.docId in ['health', 'publicConfig', 'promoSlides', 'legalInfo']
+        && data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 800000
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: cloudAdminVault (Encrypted Admin Vault writable only by Verified Admin) ---
+    match /cloudAdminVault/{lookupHash} {
+      allow get: if isValidSha256(lookupHash);
       allow list: if false;
-      allow write: if isAdmin() && docId == 'health';
+
+      allow create: if isAdmin()
+        && isValidSha256(lookupHash)
+        && isValidCloudAdminVaultSchema(incoming())
+        && incoming().lookupHash == lookupHash
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidSha256(lookupHash)
+        && isValidCloudAdminVaultSchema(incoming())
+        && incoming().lookupHash == existing().lookupHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidSha256(lookupHash);
+    }
+
+    // --- Collection: contactMessages (Visitor Support Inbox; Admin-Only Read) ---
+    match /contactMessages/{msgId} {
+      allow get: if isValidId(msgId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(msgId)
+        && isValidContactMessageSchema(incoming())
+        && incoming().msgId == msgId
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(msgId);
+    }
+
+    // --- Collection: platformMeta (Health Probe & Admin-Published Platform Configuration) ---
+    match /platformMeta/{docId} {
+      allow get: if docId in ['health', 'publicConfig', 'promoSlides', 'legalInfo'];
+      allow list: if false;
+
+      allow create, update: if isAdmin()
+        && docId in ['health', 'publicConfig', 'promoSlides', 'legalInfo']
+        && isValidPlatformMetaDocSchema(incoming())
+        && incoming().docId == docId
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && docId in ['health', 'publicConfig', 'promoSlides', 'legalInfo'];
     }
   }
 }

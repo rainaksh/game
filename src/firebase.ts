@@ -1,4 +1,5 @@
 import {getApps, initializeApp} from 'firebase/app';
+import {getAuth, GoogleAuthProvider} from 'firebase/auth';
 import {doc, getDocFromServer, getFirestore} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -6,8 +7,12 @@ const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 
 const dbId = (firebaseConfig as {firestoreDatabaseId?: string}).firestoreDatabaseId;
 export const db = dbId ? getFirestore(app, dbId) : getFirestore(app);
+export const auth = getAuth(app);
+export const googleAdminProvider = new GoogleAuthProvider();
+googleAdminProvider.setCustomParameters({prompt: 'select_account'});
 
 export const PLATFORM_ADMIN_LABEL = 'ADMIN';
+export const BOOTSTRAP_ADMIN_EMAIL = 'qfxppp@gmail.com';
 
 export enum OperationType {
   CREATE = 'create',
@@ -40,15 +45,20 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
+  const currentUser = auth.currentUser;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: null,
-      email: null,
-      emailVerified: null,
-      isAnonymous: null,
-      tenantId: null,
-      providerInfo: [],
+      userId: currentUser?.uid ?? null,
+      email: currentUser?.email ?? null,
+      emailVerified: currentUser?.emailVerified ?? null,
+      isAnonymous: currentUser?.isAnonymous ?? null,
+      tenantId: currentUser?.tenantId ?? null,
+      providerInfo:
+        currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
     },
     operationType,
     path,
